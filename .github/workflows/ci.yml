@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build Win32 client and run config tests
+    runs-on: windows-2022
+    steps:
+      - name: Check out source and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+          lfs: false
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Generate Visual Studio solution
+        run: tools\premake5.exe vs2022
+
+      - name: Set up MSVC problem matcher
+        uses: ammaraskar/msvc-problem-matcher@master
+
+      - name: Build client
+        run: msbuild /m /v:minimal /p:Configuration=Release /p:Platform=Win32 build/open-iw5.sln
+
+      - name: Build configuration tests
+        run: msbuild /m /v:minimal /p:Configuration=Release /p:Platform=Win32 build/open-iw5-config-tests.vcxproj
+
+      - name: Run configuration tests
+        shell: cmd
+        run: build\bin\Win32\Release\open-iw5-config-tests.exe
+
+      - name: Assemble Windows package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Copy-Item build/bin/Win32/Release/open-iw5.exe package/
+          Copy-Item config package/config -Recurse
+          Copy-Item docs package/docs -Recurse
+          Copy-Item README.md package/
+          Copy-Item LICENSE package/
+
+          Compress-Archive -Path package/* -DestinationPath open-iw5-client-win32.zip -Force
+
+      - name: Upload Windows CI artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-iw5-client-win32
+          path: open-iw5-client-win32.zip
+          if-no-files-found: error
+          retention-days: 14
