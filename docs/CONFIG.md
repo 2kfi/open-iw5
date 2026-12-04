@@ -7,6 +7,8 @@ chosen mod folder.
 The configuration is a plain INI-style file read at startup. It is local, user-owned data — not
 remote content — and it is never required: with no file the client behaves exactly as upstream.
 
+Feature-by-feature status, including what is verified and what is not, is in `docs/STATUS.md`.
+
 ## Location and selection
 
 1. `-config=<path>` on the command line.
