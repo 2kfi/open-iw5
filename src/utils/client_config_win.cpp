@@ -175,7 +175,8 @@ namespace client_config
 			}
 		}
 
-		std::ofstream file(path, std::ios::binary | std::ios::trunc);
+		const auto temporary_path = path + ".tmp";
+		std::ofstream file(temporary_path, std::ios::binary | std::ios::trunc);
 		if (!file)
 		{
 			error = "Unable to write the configuration file: " + path;
@@ -186,7 +187,20 @@ namespace client_config
 		file.flush();
 		if (!file)
 		{
+			file.close();
+			DeleteFileA(temporary_path.c_str());
 			error = "Unable to finish writing the configuration file: " + path;
+			return false;
+		}
+		file.close();
+
+		if (!MoveFileExA(temporary_path.c_str(), path.c_str(),
+		                 MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+		{
+			const auto code = GetLastError();
+			DeleteFileA(temporary_path.c_str());
+			error = "Unable to replace the configuration file: " + path + " (error "
+				+ std::to_string(code) + ")";
 			return false;
 		}
 
