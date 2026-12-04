@@ -1,11 +1,16 @@
 # Client configuration
 
-`open-iw5-fork` adds a small configuration layer to open-iw5 so the client can be started without
-clicking through the launcher, with a repeatable set of dvars and console commands, and with a
-chosen mod folder.
+`open-iw5` has a small startup configuration layer for launch mode, game paths, master-server
+discovery, optional Steam API replacement, and advanced dvar/command overrides. It is a plain
+INI-style file read at startup, stored locally by the user, and never required.
 
-The configuration is a plain INI-style file read at startup. It is local, user-owned data — not
-remote content — and it is never required: with no file the client behaves exactly as upstream.
+**Use the game's native Settings tab for ordinary options it already exposes**, such as controls,
+video, audio, and gameplay preferences. Those settings already belong to the game's own UI and
+configuration system; duplicating them in another INI schema would create competing sources of
+truth. The startup INI remains for values the menu cannot set or that must be known before the game
+UI exists: mode selection, filesystem paths, master endpoint, and an optional external Steam API.
+The `[dvars]` section remains an advanced override for troubleshooting or automation, not a
+replacement for the native Settings tab.
 
 Feature-by-feature status, including what is verified and what is not, is in `docs/STATUS.md`.
 
@@ -81,6 +86,11 @@ command line plus:
 The child is marked with the `IW5_CLIENT_PATHS_FORWARDED` environment variable so it does not loop;
 the parent exits immediately after a successful spawn. If `CreateProcess` fails the client reports
 an error instead of starting with the wrong filesystem.
+
+If the HTML launcher is displayed after this restart, its Multiplayer / Singleplayer handoff must
+preserve the current command line. Rebuilding it from only the executable path drops the forwarded
+`+set fs_basepath` / `+set fs_game` values and an explicit `-config` argument. The launcher
+handoff now retains the original arguments and appends the selected mode flag.
 
 Evidence for the mechanism: both supplied engine binaries import `GetCommandLineA`, and open-iw5
 maps the engine into its own process, so the engine parses the host process command line during
