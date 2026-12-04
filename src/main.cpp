@@ -10,6 +10,7 @@
 #include "utils/nt.hpp"
 
 #include "module/master_endpoint_override.hpp"
+#include "module/console.hpp"
 
 //#define GENERATE_DIFFS
 
@@ -127,21 +128,32 @@ int main()
 			if (!module_loader::post_start()) return 0;
 
 			auto config = client_config::load_for_process();
+			console::info("Startup: config loaded (mode=%s, basepath=%s, game=%s, gametype=%s)",
+			              client_config::mode_name(config.launch_mode), config.paths.basepath.c_str(),
+			              config.paths.game.c_str(), config.gametype.c_str());
 
 			auto mode = detect_mode_from_arguments();
+			console::info("Startup: detected mode flag = %d", static_cast<int>(mode));
 			if (mode == launcher::mode::none)
 			{
 				// Show the HTML launcher before forwarding startup-only values so edits made in
 				// its Settings tab are the values that reach the engine's filesystem init.
 				launcher launcher(config);
 				mode = launcher.run();
+				console::info("Startup: launcher returned mode %d", static_cast<int>(mode));
 				if (mode == launcher::mode::none) return 0;
 			}
 
 			// The engine reads filesystem paths before the command buffer is drained. Forward
 			// the just-saved settings and the selected mode together in one guarded restart.
 			const auto mode_flag = mode == launcher::mode::singleplayer ? "-singleplayer" : "-multiplayer";
-			if (client_config::relaunch_for_startup(config, mode_flag)) return 0;
+			console::info("Startup: attempting relaunch with %s", mode_flag);
+			if (client_config::relaunch_for_startup(config, mode_flag))
+			{
+				console::info("Startup: relaunch started child process; exiting parent");
+				return 0;
+			}
+			console::info("Startup: no relaunch needed (paths/gametype empty or already forwarded)");
 
 			// Load an optional external Steam API only after launcher edits have been saved.
 			utils::nt::library external_steam_api;
@@ -155,7 +167,16 @@ int main()
 				}
 			}
 
+			console::info("Startup: loading engine binary for mode %d", static_cast<int>(mode));
 			entry_point = load_binary(mode, external_steam_api);
+			if (!entry_point)
+			{
+				console::error("Startup: failed to load engine binary");
+			}
+			else
+			{
+				console::info("Startup: engine binary loaded");
+			}
 			if (!entry_point)
 			{
 				throw std::runtime_error("Unable to load binary into memory");
@@ -175,10 +196,14 @@ int main()
 				}
 			}
 
+			console::info("Startup: calling game::initialize");
 			game::initialize(mode);
+			console::info("Startup: game::initialize returned");
 			if (!module_loader::post_load()) return 0;
 
+			console::info("Startup: applying config commands");
 			client_config::apply(config);
+			console::info("Startup: config applied; entering engine");
 
 			premature_shutdown = false;
 		}

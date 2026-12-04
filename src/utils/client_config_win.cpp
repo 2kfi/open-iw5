@@ -17,29 +17,34 @@ namespace client_config
 	{
 		constexpr auto PATHS_FORWARDED_ENV = "IW5_CLIENT_PATHS_FORWARDED";
 
-		// Quotes one engine command-line argument. Trailing backslashes are doubled so the
-		// closing quote is not escaped when the value ends in a path separator.
+		// Quotes one engine command-line argument following the rules used by
+		// CommandLineToArgvW: backslashes are only special when they precede a
+		// quote, and any run of backslashes immediately before the closing quote
+		// must be doubled so the quote is not escaped.
 		std::string quote_argument(const std::string& value)
 		{
-			std::size_t trailing = 0;
-			while (trailing < value.size() && value[value.size() - 1 - trailing] == '\\')
-			{
-				++trailing;
-			}
-
 			std::string result = "\"";
+			std::size_t backslashes = 0;
 			for (const auto c : value)
 			{
-				if (c == '"')
+				if (c == '\\')
 				{
+					++backslashes;
+					result.push_back(c);
+				}
+				else if (c == '"')
+				{
+					result.append(backslashes, '\\');
 					result += "\\\"";
+					backslashes = 0;
 				}
 				else
 				{
+					backslashes = 0;
 					result.push_back(c);
 				}
 			}
-			result.append(trailing, '\\');
+			result.append(backslashes, '\\');
 			result += '"';
 			return result;
 		}
@@ -69,12 +74,27 @@ namespace client_config
 
 		std::string narrow(const std::wstring& wide)
 		{
-			std::string result;
-			result.reserve(wide.size());
-			for (const auto c : wide)
+			if (wide.empty())
 			{
-				result.push_back(static_cast<char>(c));
+				return {};
 			}
+
+			const auto required = WideCharToMultiByte(CP_ACP, 0, wide.data(),
+				static_cast<int>(wide.size()), nullptr, 0, nullptr, nullptr);
+			if (required <= 0)
+			{
+				std::string result;
+				result.reserve(wide.size());
+				for (const auto c : wide)
+				{
+					result.push_back(static_cast<char>(c));
+				}
+				return result;
+			}
+
+			std::string result(static_cast<std::size_t>(required), '\0');
+			WideCharToMultiByte(CP_ACP, 0, wide.data(), static_cast<int>(wide.size()),
+				result.data(), required, nullptr, nullptr);
 			return result;
 		}
 
@@ -227,8 +247,13 @@ namespace client_config
 			command_line += " " + mode_flag;
 		}
 
-		// Mark the child so it does not restart again. Set in this process and inherited.
+		// Mark the child so it does not restart again. The OS environment block is what
+		// CreateProcess inherits when lpEnvironment is null, and the C runtime's own table
+		// is kept in sync so std::getenv observes the marker in this process too.
 		SetEnvironmentVariableA(PATHS_FORWARDED_ENV, "1");
+		_putenv(PATHS_FORWARDED_ENV "=1");
+
+		console::info("Restarting client to forward startup settings: %s", command_line.c_str());
 
 		std::vector<char> buffer(command_line.begin(), command_line.end());
 		buffer.push_back('\0');
@@ -237,14 +262,20 @@ namespace client_config
 		PROCESS_INFORMATION process_info{};
 		startup_info.cb = sizeof(startup_info);
 
+		// Inherit the parent's working directory so the engine's relative
+		// "iw5mp_server.exe" lookup and any relative config paths behave the same
+		// way in the child as they did in the parent.
 		const auto created = CreateProcessA(self.get_path().c_str(), buffer.data(), nullptr, nullptr,
 		                                    FALSE, 0, nullptr, nullptr, &startup_info, &process_info);
 		if (!created)
 		{
 			SetEnvironmentVariableA(PATHS_FORWARDED_ENV, nullptr);
+			_putenv(PATHS_FORWARDED_ENV "=");
 			throw std::runtime_error("Unable to restart the client with [paths]: error "
 				+ std::to_string(GetLastError()));
 		}
+
+		console::info("Restarted client process id %lu", process_info.dwProcessId);
 
 		if (process_info.hThread && process_info.hThread != INVALID_HANDLE_VALUE)
 		{

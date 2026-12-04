@@ -50,8 +50,10 @@ Expected: the client connects. This proves the console and the LAN path.
 
 2. Start the client.
 
-Expected: no launcher, the client starts in multiplayer mode and the console shows the configured
-master endpoint (`Master endpoint overridden: 204.216.214.159:20810 -> 127.0.0.1:20810`).
+Expected: the HTML launcher still opens (a saved `[client] mode` does not bypass it; only an
+explicit `-multiplayer` / `-singleplayer` command-line flag does). The client loads the config, the
+launcher's Home screen reflects the saved mode, and after selecting Multiplayer the console shows the
+configured master endpoint (`Master endpoint overridden: 204.216.214.159:20810 -> 127.0.0.1:20810`).
 
 ### G1.4 — the client talks to our master
 
