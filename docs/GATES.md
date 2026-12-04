@@ -94,25 +94,24 @@ Depends on GATE 1 passing.
 
 ### G2.1 — the campaign runs
 
-1. Point `[paths] basepath` at a MW3 installation and start the client in singleplayer mode.
-2. Use the engine's `path` console command.
+1. Open the HTML launcher's Settings tab and set the MW3 install folder in **Game files**.
+2. Leave the launch mode at **Ask every time**, save the settings, then choose Singleplayer on Home.
+3. Use the engine's `path` console command and confirm the search path contains the selected
+   install folder.
 
-Expected: the search path contains the install folder and the campaign maps load.
+This exercises the full launcher-settings flow: save the config, select a mode, forward filesystem
+startup values, and initialize the SP engine.
+
+Expected: the search path contains the install folder and the campaign maps load. If the game still
+stalls, capture `console_sp.log`; the root cause is not yet established.
 
 ### G2.2 — Special Ops co-op runs
 
 1. Put the Special Ops content where the client can reach it. The client has **no** DLC zone
    machinery (the dedicated server has `zone\dlc\` + `.sdm` manifests, the client does not), so the
    content has to sit in the normal file-system tree under `fs_basepath`/`fs_game`.
-2. Select the gametype:
-
-   ```ini
-   [client]
-   mode = singleplayer
-   gametype = so_survival
-   ```
-
-   The value is forwarded as `+set g_gametype "so_survival"` before the engine loads a map.
+2. In the HTML launcher's Settings tab, set **Gametype** to `so_survival` and choose Singleplayer.
+   The value is saved and forwarded as `+set g_gametype "so_survival"` before the engine loads a map.
 3. Start a session and check the console for the gametype.
 
 Expected: the Special Ops gametype is selectable and a co-op session can be hosted. The engine
@@ -140,6 +139,9 @@ co-op, without the launcher.
 
 ## Notes
 
+- The HTML launcher's Settings tab is the UI for open-iw5-specific client configuration. It saves
+  launch mode, game paths, networking/master endpoint, optional Steam API, and advanced overrides
+  into the same INI file read at startup.
 - The client is Win32/x86 and needs MSVC runtime components on the target machine.
 - The engine binary is proprietary and is never committed; each tester supplies their own copy.
 - Everything in these gates that is marked "expected" is still unverified until someone runs them:

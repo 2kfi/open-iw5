@@ -14,6 +14,7 @@ public:
 	std::string get_string() const;
 	int get_number() const;
 	bool get_bool() const;
+	void set_string(const std::string& value) const;
 
 private:
 	VARIANT* value_;

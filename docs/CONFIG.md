@@ -1,11 +1,17 @@
 # Client configuration
 
-`open-iw5-fork` adds a small configuration layer to open-iw5 so the client can be started without
-clicking through the launcher, with a repeatable set of dvars and console commands, and with a
-chosen mod folder.
+`open-iw5` has a small startup configuration layer for launch mode, game paths, master-server
+discovery, optional Steam API replacement, and advanced dvar/command overrides. It is a plain
+INI-style file read at startup, stored locally by the user, and never required.
 
-The configuration is a plain INI-style file read at startup. It is local, user-owned data — not
-remote content — and it is never required: with no file the client behaves exactly as upstream.
+**The HTML launcher's Settings tab is the main configuration UI.** It edits launch mode, game
+paths, gametype, optional server connection, master-server endpoint, optional external Steam API
+(such as SAPIE), and advanced dvar/command overrides. It saves these values to the same local INI
+file the startup code already reads, so the UI and runtime share one source of truth.
+
+The INI remains directly editable and can still be selected with `-config`. The launcher's
+Browse buttons help select the MW3 install folder and an external `steam_api.dll`; leaving the
+Steam API path empty uses the built-in implementation.
 
 Feature-by-feature status, including what is verified and what is not, is in `docs/STATUS.md`.
 
@@ -81,6 +87,11 @@ command line plus:
 The child is marked with the `IW5_CLIENT_PATHS_FORWARDED` environment variable so it does not loop;
 the parent exits immediately after a successful spawn. If `CreateProcess` fails the client reports
 an error instead of starting with the wrong filesystem.
+
+The HTML launcher is shown **before** this restart. The user can edit and save the Settings tab,
+then choose Singleplayer or Multiplayer. open-iw5 then starts itself once with the original command
+line, the saved `+set fs_basepath` / `+set fs_game` / `+set g_gametype` values, and the selected
+mode flag. The child is marked with `IW5_CLIENT_PATHS_FORWARDED`, so it does not restart again.
 
 Evidence for the mechanism: both supplied engine binaries import `GetCommandLineA`, and open-iw5
 maps the engine into its own process, so the engine parses the host process command line during
@@ -188,11 +199,13 @@ executable; those files are read by SAPIE's own library, not by this client.
 
 ## Mode precedence
 
-1. `-multiplayer` / `-singleplayer` flags.
-2. `[client] mode` in the config.
-3. The HTML launcher.
+1. Explicit `-multiplayer` / `-singleplayer` command-line flags bypass the launcher.
+2. Otherwise the HTML launcher opens. Its saved `[client] mode` controls whether Home shows both
+   choices (`ask`) or one configured launch button (`singleplayer` / `multiplayer`).
+3. Choosing a mode saves the current form and starts the selected mode.
 
-`ask` leaves the choice to the next source, so a config can set dvars without forcing a mode.
+The default `ask` mode shows both launch choices. The Settings tab remains accessible before every
+normal launcher-based launch.
 
 ## What is deliberately not configurable
 

@@ -15,7 +15,7 @@ a running game). A successful compile is not evidence of correct in-game behavio
 | Windows config-test target compilation | passed | CONFIRMED — built in the same Windows workflow |
 | Windows config-test execution | passed | CONFIRMED — workflow runs `open-iw5-config-tests.exe` and completed successfully |
 | Portable configuration/endpoint/protocol tests | passed | CONFIRMED — `tests/run_tests.sh` |
-| Full game startup and in-game behavior | not verified | Requires the matching MW3 runtime files and an interactive Windows session |
+| Full game startup and in-game behavior | partially verified | Tester reports Multiplayer launch and online play work; Singleplayer launch hung and is under investigation |
 
 The current GitHub Actions workflow is the reproducible source for the Windows build and test
 result. Its downloadable artifact is named `open-iw5-client-win32`.
@@ -32,20 +32,57 @@ result. Its downloadable artifact is named `open-iw5-client-win32`.
 | `[master] endpoint` parsing and patch scanner | done | CONFIRMED — portable scanner tests against the supplied binary; in-game server listing UNKNOWN |
 | `[steam] api` path parsing | done | CONFIRMED — portable test suite; external DLL loading UNKNOWN at runtime |
 | Steam master-server DP protocol encoder/parser | done | CONFIRMED — portable protocol tests; live game interaction UNKNOWN |
-| Mode precedence and config discovery | implemented | Windows code compiles; runtime behavior UNKNOWN |
-| `[paths]` startup forwarding and one guarded restart | implemented | STRONGLY INFERRED — based on engine command-line import and startup order |
+| Mode selection | implemented | Explicit CLI flags bypass UI; otherwise HTML launcher opens and its saved mode controls the Home launch choices |
+| HTML launcher Settings tab | implemented in this PR | Edits and validates launch mode, paths, gametype, connect target, master endpoint, optional Steam API, dvars and commands; writes the selected INI |
+| Launcher settings persistence | implemented in this PR | Settings callback parses with the normal INI parser before saving; selected launch mode and bootstrap values are used for startup |
+| `[paths]` / gametype startup forwarding | implemented | After the user selects a mode, one guarded restart forwards filesystem/gametype values plus that mode flag |
 | `[dvars]` / `[commands]` application | implemented | Windows code compiles; execution timing UNKNOWN |
+
+## Tester runtime report (2026-12-04)
+
+The following results were reported by a tester using the supplied `iw5-client.ini`:
+
+| Area | Result | Notes |
+| --- | --- | --- |
+| Client architecture | x86 / Win32 | The open-iw5 client is intentionally 32-bit |
+| Master server architecture | x64 / MSVC | The separately built master server ran on the same laptop |
+| Master endpoint | `127.0.0.1:20810` | Client pointed to the local master |
+| Multiplayer | launch and online play work | Intermittent lag/frame drops reported; cause not established |
+| Singleplayer | did not start successfully | Windows marked the process as not responding |
+| SAPIE | not tested | No external Steam API was configured |
+| Console | not tested | No console-specific verification was supplied |
+
+### Investigation findings
+
+Source inspection corrected an earlier hypothesis: selecting Singleplayer from the HTML Home screen
+returns the selected mode to the same process; it does not spawn a second process through the
+Steam-URL launch hook. The earlier theory that this mode selection itself discarded forwarded
+arguments was incorrect.
+
+This PR changes the order deliberately: the HTML launcher opens before startup-only path forwarding,
+its Settings tab saves the complete validated configuration, and the selected mode is then added
+to the single guarded restart that forwards `fs_basepath`, `fs_game`, and `g_gametype`. This is
+designed to make Settings edits effective before the engine initializes its filesystem. The change
+still needs a Windows runtime test.
+
+The toolkit's network map separates master discovery (DP/UDP), Demonware backend services,
+Steam's in-process API boundary, and gameplay transport (UDP between client and game server/peers).
+The master server does not relay match traffic. Its local placement is therefore not, by itself, an
+explanation for in-match lag. The current report does not distinguish frame-time stutter from
+network latency; the cause remains UNKNOWN pending logs and repeatable measurements.
 
 ## Runtime blockers and next verification
 
 The remaining gap is runtime validation, not the basic Windows build:
 
-1. Run with the matching `iw5mp_server.exe` and game data in the expected working directory.
-2. Verify `-multiplayer` and `[client] mode` startup selection.
-3. Verify `[paths]` by checking the engine's `path` output for the selected mod directory.
-4. Verify dvar/command timing, gametype startup, server connection, master endpoint override, and
-   external SAPIE DLL loading.
-5. Update the feature table only with observed results; do not promote inferred behavior to
+1. Use the HTML launcher's Settings tab to set the same custom game path and `mode = ask`, save,
+   then choose Singleplayer. Verify the engine's `path` output contains the selected install folder.
+2. Repeat with Multiplayer and verify the saved master endpoint is used.
+3. Determine whether the reported MP drops are frame-time hitches or network latency; capture
+   `console_mp.log` plus an in-game FPS/ping observation.
+4. If SP still stalls, capture `console_sp.log`; the root cause remains UNKNOWN.
+5. Test SAPIE separately when it is in scope; it was not part of this run.
+6. Update the feature table only with observed results; do not promote inferred behavior to
    confirmed based on compilation alone.
 
 See [the Windows build runbook](BUILD_WINDOWS.md), [configuration reference](CONFIG.md),

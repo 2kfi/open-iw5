@@ -85,6 +85,10 @@ namespace client_config
 	// and `+set g_gametype`, because the engine parses those before the filesystem is initialized
 	// and before the command buffer is drained. Returns true if a child was started; the caller
 	// must then exit. Returns false when there is nothing to forward or the child already has it.
-	bool relaunch_for_startup(const data& config);
+	bool relaunch_for_startup(const data& config, const std::string& mode_flag);
+
+	// Persists launcher-edited settings and replaces the in-memory configuration only when
+	// the complete INI payload passes the same validation as startup configuration.
+	bool save_from_launcher(data& config, const std::string& contents, std::string& error);
 #endif
 }

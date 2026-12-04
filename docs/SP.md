@@ -5,6 +5,21 @@ labelled **CONFIRMED** (static evidence in the supplied binaries) or **UNKNOWN**
 test). The evidence is recorded in
 [2kfi/iw5-toolkit](https://github.com/2kfi/iw5-toolkit) → `iw5c/docs/reverse-engineering/IW5_MOD.md`.
 
+## HTML launcher configuration and Singleplayer startup
+
+The HTML launcher's Settings tab is the intended UI for the client-specific startup configuration.
+It stores the launch preference, `fs_basepath`, `fs_game`, gametype, optional connect target,
+master endpoint, optional Steam API path, and advanced dvar/command overrides in the selected
+`iw5-client.ini`.
+
+The launcher now opens before startup path forwarding. After the user saves settings and chooses
+Singleplayer, open-iw5 restarts once with the configured filesystem/gametype values and the
+`-singleplayer` flag. The child process skips the forwarding restart and loads the SP engine.
+
+This corrects the startup/configuration flow, but **does not establish the cause of the tester's
+original “Not Responding” result**. That still needs a Windows runtime retest with the same game
+directory. If it still stalls, capture `console_sp.log` and verify the in-game `path` output.
+
 ## What is in the engine
 
 **CONFIRMED** — the client engine image contains the Special Ops code and asset roots:

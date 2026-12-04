@@ -1,6 +1,8 @@
 #include <std_include.hpp>
 
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 
 #include "client_config.hpp"
 #include <loader/module.hpp>
@@ -122,6 +124,7 @@ namespace client_config
 		const auto path = explicit_path.empty() ? default_path() : explicit_path;
 
 		auto config = load(path);
+		config.source = path;
 		if (!config.loaded && !explicit_path.empty())
 		{
 			console::warn("Config file not found: %s", path.c_str());
@@ -141,7 +144,75 @@ namespace client_config
 		return config;
 	}
 
-	bool relaunch_for_startup(const data& config)
+	bool save_from_launcher(data& config, const std::string& contents, std::string& error)
+	{
+		const auto path = config.source.empty() ? default_path() : config.source;
+		auto directory = std::filesystem::path{path}.parent_path().string();
+		if (directory.empty())
+		{
+			directory = std::filesystem::current_path().string();
+		}
+		auto updated = parse(contents, directory);
+
+		if (!updated.warnings.empty())
+		{
+			error = "The configuration has errors:";
+			for (const auto& warning : updated.warnings)
+			{
+				error += "\nLine " + std::to_string(warning.line) + ": " + warning.message;
+			}
+			return false;
+		}
+
+		std::error_code ec;
+		if (!directory.empty())
+		{
+			std::filesystem::create_directories(directory, ec);
+			if (ec)
+			{
+				error = "Unable to create the configuration directory: " + ec.message();
+				return false;
+			}
+		}
+
+		const auto temporary_path = path + ".tmp";
+		std::ofstream file(temporary_path, std::ios::binary | std::ios::trunc);
+		if (!file)
+		{
+			error = "Unable to write the configuration file: " + path;
+			return false;
+		}
+
+		file.write(contents.data(), static_cast<std::streamsize>(contents.size()));
+		file.flush();
+		if (!file)
+		{
+			file.close();
+			DeleteFileA(temporary_path.c_str());
+			error = "Unable to finish writing the configuration file: " + path;
+			return false;
+		}
+		file.close();
+
+		if (!MoveFileExA(temporary_path.c_str(), path.c_str(),
+		                 MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+		{
+			const auto code = GetLastError();
+			DeleteFileA(temporary_path.c_str());
+			error = "Unable to replace the configuration file: " + path + " (error "
+				+ std::to_string(code) + ")";
+			return false;
+		}
+
+		updated.loaded = true;
+		updated.source = path;
+		config = std::move(updated);
+		error = "Settings saved to " + path;
+		console::info("%s", error.c_str());
+		return true;
+	}
+
+	bool relaunch_for_startup(const data& config, const std::string& mode_flag)
 	{
 		if ((config.paths.empty() && config.gametype.empty()) || paths_already_forwarded())
 		{
@@ -151,6 +222,10 @@ namespace client_config
 		const utils::nt::library self;
 		std::string command_line = GetCommandLineA();
 		command_line += build_startup_arguments(config);
+		if (!mode_flag.empty())
+		{
+			command_line += " " + mode_flag;
+		}
 
 		// Mark the child so it does not restart again. Set in this process and inherited.
 		SetEnvironmentVariableA(PATHS_FORWARDED_ENV, "1");
