@@ -116,7 +116,21 @@ workspace "open-iw5"
 			}
 		end
 
-		dependencies.imports()
+		project "open-iw5-config-tests"
+			kind "ConsoleApp"
+			language "C++"
+			cppdialect "C++20"
+			architecture "x86"
+			platforms "Win32"
+			warnings "Extra"
+			files {
+				"./tests/client_config_tests.cpp",
+				"./src/utils/client_config.cpp",
+				"./src/utils/client_config.hpp"
+			}
+			includedirs { "./src" }
+
+	dependencies.imports()
 
 	group "Dependencies"
 		dependencies.projects()

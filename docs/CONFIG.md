@@ -1,0 +1,137 @@
+# Client configuration
+
+`open-iw5-fork` adds a small configuration layer to open-iw5 so the client can be started without
+clicking through the launcher, with a repeatable set of dvars and console commands, and with a
+chosen mod folder.
+
+The configuration is a plain INI-style file read at startup. It is local, user-owned data — not
+remote content — and it is never required: with no file the client behaves exactly as upstream.
+
+## Location and selection
+
+1. `-config=<path>` on the command line.
+2. `-config <path>` (separate argument).
+3. `iw5-client.ini` in the folder containing `open-iw5.exe`.
+
+A missing default file is fine. A missing explicit `-config` path logs a warning.
+
+## Format
+
+```ini
+# comments start with # or ;
+[client]
+mode = ask                 ; ask | multiplayer | singleplayer (mp/sp accepted)
+
+[paths]
+basepath = C:\Program Files (x86)\Call of Duty MW3
+game = mods/mp_example     ; empty or omitted = base game
+
+[dvars]
+net_port = 27015
+; fs_basepath / fs_game belong in [paths]
+
+[commands]
+seta sv_maxclients 18
+map_rotate
+```
+
+Rules:
+
+- Section names are case-insensitive. Unknown sections and unknown keys are reported and ignored.
+- Dvar names must match `[A-Za-z0-9_]+`. Duplicates are reported; the last value wins.
+- Values are trimmed. A matching pair of surrounding quotes is removed. An inline `;` or `#`
+  comment is only recognised outside quotes and after whitespace, so `a;b` survives.
+- Every non-empty line in `[commands]` is a command, executed in file order. No `=` is required.
+- Parsing never throws and never aborts the client: problems become line-numbered warnings.
+
+## Startup paths (`fs_basepath`, `fs_game`)
+
+The `[paths]` section selects the install directory and the game/mod folder:
+
+```ini
+[paths]
+basepath = C:\Program Files (x86)\Call of Duty MW3   ; fs_basepath
+game = mods/mp_example                               ; fs_game, relative to basepath
+```
+
+- `basepath` is resolved against the directory containing the config file when it is relative, and
+  normalised to the platform separator. It is passed to the engine unchanged otherwise.
+- `game` must be a relative folder (no drive letter, no leading slash, no `.`/`..` components) and
+  is normalised to `/`. An empty value (or omitting the key) leaves the base game active.
+- `fs_basepath` / `fs_game` are accepted as aliases for `basepath` / `game`.
+- Putting `fs_basepath`, `fs_game` or `fs_homepath` in `[dvars]` only queues a `seta` after the
+  engine has already initialised its filesystem, so those entries are flagged and should be moved
+  to `[paths]`.
+
+### How and why the client restarts once
+
+The engine reads both values while it initialises its filesystem, which happens after open-iw5 has
+loaded the engine image but before the command buffer used by `[dvars]` is drained. Queuing
+`seta fs_game` at that point is too late for mod mounting.
+
+When `[paths]` is non-empty the client therefore starts itself one more time with the original
+command line plus:
+
+```
++set fs_basepath "<basepath>" +set fs_game "<game>"
+```
+
+The child is marked with the `IW5_CLIENT_PATHS_FORWARDED` environment variable so it does not loop;
+the parent exits immediately after a successful spawn. If `CreateProcess` fails the client reports
+an error instead of starting with the wrong filesystem.
+
+Evidence for the mechanism: both supplied engine binaries import `GetCommandLineA`, and open-iw5
+maps the engine into its own process, so the engine parses the host process command line during
+startup. `+set` is the engine's own startup dvar syntax. This is **strongly inferred from the
+binaries' imports and the engine's startup order, not verified in a running game here** — no
+Windows runtime exists in this workspace. If a future test shows the engine ignores the forwarded
+arguments, the fallback would have to move into the engine's filesystem init, which open-iw5
+already hooks.
+
+## When values are applied
+
+After `game::initialize` and `module_loader::post_load`, the client queues:
+
+1. each `[dvars]` entry as `seta <name> "<escaped value>"`,
+2. each `[commands]` line verbatim,
+
+into the engine command buffer with `Cbuf_AddText`. The engine executes the queue when its command
+processing runs, which is the same mechanism open-iw5 already uses for bindings and console
+commands. Dvars that do not exist yet are therefore created or set by the engine's own `seta`
+handler rather than by touching `dvar_t` pointers early.
+
+This ordering has **not** been verified in a running game either. Treat dvar/command application as
+unverified until it is exercised on Windows.
+
+## Mode precedence
+
+1. `-multiplayer` / `-singleplayer` flags.
+2. `[client] mode` in the config.
+3. The HTML launcher.
+
+`ask` leaves the choice to the next source, so a config can set dvars without forcing a mode.
+
+## What is deliberately not configurable
+
+**The master-server endpoint.** `iw5-mod.exe` builds `204.216.214.159:20810` from obfuscated
+immediates (`0xa71b66d`, see `iw5c/docs/reverse-engineering/EVIDENCE.md` E7/E7a in
+[2kfi/iw5-toolkit](https://github.com/2kfi/iw5-toolkit)) and passes
+the resulting string straight to the engine address parser. The registered `net_masterServerPort`
+dvar is not consumed by that builder, and the endpoint is an IP literal, so a hosts-file redirect
+cannot move it either. Adding a config key that claims to change it would be a lie. Options that do
+work are server-side (run the master on the address the client expects) or a future engine-level
+redirect, which is not implemented.
+
+## Validation
+
+```bash
+./tests/run_tests.sh     # portable parser tests, no Windows headers
+```
+
+The same tests are available to Windows builds as the `open-iw5-config-tests` project added to
+`premake5.lua`. See `docs/BUILD_WINDOWS.md` for the MSVC build, the premake version mismatch and
+the runtime layout needed to test `[paths]` in game.
+
+Note: generating the Visual Studio solution in this workspace with premake 5.0.0-beta8 fails on an
+existing upstream setting (`flags { "FatalCompileWarnings" }` is rejected by that version). That is
+independent of the configuration code; upstream builds with its own pinned premake.

@@ -1,0 +1,76 @@
+#pragma once
+
+#include <cstddef>
+#include <string>
+#include <utility>
+#include <vector>
+
+// Configuration for the open-iw5 client.
+//
+// The parser in client_config.cpp is deliberately free of Windows headers so it can be unit
+// tested on any host. Path discovery, flag parsing and applying values to the game live in
+// client_config_win.cpp and are only compiled into the client.
+namespace client_config
+{
+	enum class mode
+	{
+		ask,
+		multiplayer,
+		singleplayer,
+	};
+
+	struct diagnostic
+	{
+		std::size_t line{};
+		std::string message{};
+	};
+
+	// Startup-only filesystem locations. The engine reads fs_basepath and fs_game while it
+	// initializes its filesystem, before the command buffer from [dvars] is executed, so these
+	// are forwarded on the engine command line instead of being queued as commands.
+	struct path_config
+	{
+		std::string basepath{};
+		std::string game{};
+
+		[[nodiscard]] bool empty() const;
+	};
+
+	struct data
+	{
+		mode launch_mode{mode::ask};
+		path_config paths{};
+		std::vector<std::pair<std::string, std::string>> dvars{};
+		std::vector<std::string> commands{};
+		std::vector<diagnostic> warnings{};
+		std::string source{};
+		bool loaded{false};
+
+		[[nodiscard]] const std::string* find_dvar(const std::string& name) const;
+		[[nodiscard]] std::vector<std::string> build_dvar_commands() const;
+	};
+
+	// Pure parser. Never throws; malformed input becomes a warning. `directory` is used to
+	// resolve a relative [paths] basepath and is empty when the text has no file context.
+	data parse(const std::string& text, const std::string& directory = {});
+
+	// Reads and parses a file. A missing file yields an empty, not-loaded config.
+	data load(const std::string& path);
+
+	[[nodiscard]] const char* mode_name(mode value);
+	[[nodiscard]] bool valid_dvar_name(const std::string& name);
+
+#ifdef _WIN32
+	// Path next to the client executable, or overridden with -config=<path> / -config <path>.
+	[[nodiscard]] std::string default_path();
+	[[nodiscard]] data load_for_process();
+
+	// Queues dvar and command lines into the engine command buffer.
+	void apply(const data& config);
+
+	// When [paths] is set, restarts the host once with `+set fs_basepath/fs_game`, because the
+	// engine parses those before filesystem init. Returns true if a child was started; the caller
+	// must then exit. Returns false when there is nothing to forward or the child already has it.
+	bool relaunch_for_paths(const data& config);
+#endif
+}

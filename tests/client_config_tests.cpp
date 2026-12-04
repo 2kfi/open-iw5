@@ -1,0 +1,199 @@
+#include <cstdlib>
+#include <iostream>
+#include <string>
+
+#include "utils/client_config.hpp"
+
+namespace
+{
+	int failures = 0;
+
+	void check(const bool condition, const char* expression, const int line)
+	{
+		if (!condition)
+		{
+			++failures;
+			std::cerr << "FAIL line " << line << ": " << expression << '\n';
+		}
+	}
+}
+
+#define CHECK(expr) check((expr), #expr, __LINE__)
+
+int main()
+{
+	using client_config::mode;
+
+	// Empty input.
+	{
+		const auto config = client_config::parse("");
+		CHECK(config.launch_mode == mode::ask);
+		CHECK(config.dvars.empty());
+		CHECK(config.commands.empty());
+		CHECK(config.warnings.empty());
+	}
+
+	// Modes, case insensitive, with aliases.
+	{
+		CHECK(client_config::parse("[client]\nmode = multiplayer").launch_mode == mode::multiplayer);
+		CHECK(client_config::parse("[client]\nmode = MP").launch_mode == mode::multiplayer);
+		CHECK(client_config::parse("[client]\nmode = singleplayer").launch_mode == mode::singleplayer);
+		CHECK(client_config::parse("[client]\nmode = sp").launch_mode == mode::singleplayer);
+		CHECK(client_config::parse("[client]\nmode = ask").launch_mode == mode::ask);
+
+		const auto invalid = client_config::parse("[client]\nmode = cooperative");
+		CHECK(invalid.launch_mode == mode::ask);
+		CHECK(invalid.warnings.size() == 1);
+		CHECK(invalid.warnings[0].line == 2);
+	}
+
+	// Comments, blank lines and CRLF.
+	{
+		const auto config = client_config::parse(
+			"# leading comment\r\n"
+			"; another comment\r\n"
+			"\r\n"
+			"[client]\r\n"
+			"mode = multiplayer\r\n");
+		CHECK(config.launch_mode == mode::multiplayer);
+		CHECK(config.warnings.empty());
+	}
+
+	// Dvars: trimming, quoting, inline comments, duplicate last-wins.
+	{
+		const auto config = client_config::parse(
+			"[dvars]\n"
+			"net_port = 27015\n"
+			"sv_hostname = \"mods/example\"   ; quoted value\n"
+			"name = Player;One\n"
+			"name = Player Two\n");
+		CHECK(config.dvars.size() == 3);
+		CHECK(config.find_dvar("net_port") && *config.find_dvar("net_port") == "27015");
+		CHECK(config.find_dvar("sv_hostname") && *config.find_dvar("sv_hostname") == "mods/example");
+		CHECK(config.find_dvar("name") && *config.find_dvar("name") == "Player Two");
+		CHECK(config.warnings.size() == 1);
+		CHECK(config.warnings[0].message.find("duplicate") != std::string::npos);
+	}
+
+	// Dvar validation.
+	{
+		const auto config = client_config::parse("[dvars]\nbad name = 1\n= 2\nok_name = 3\n");
+		CHECK(config.dvars.size() == 1);
+		CHECK(config.dvars[0].first == "ok_name");
+		CHECK(config.warnings.size() == 2);
+	}
+
+	// Command lines are taken verbatim, minus trailing comments.
+	{
+		const auto config = client_config::parse(
+			"[commands]\n"
+			"seta sv_maxclients 18\n"
+			"map_rotate  ; cycle\n"
+			"   \n"
+			"; comment only\n");
+		CHECK(config.commands.size() == 2);
+		CHECK(config.commands[0] == "seta sv_maxclients 18");
+		CHECK(config.commands[1] == "map_rotate");
+	}
+
+	// Unknown sections and keys are reported, not fatal.
+	{
+		const auto config = client_config::parse(
+			"[unknown]\n"
+			"whatever = 1\n"
+			"[client]\n"
+			"colour = red\n");
+		CHECK(config.dvars.empty());
+		CHECK(config.warnings.size() == 2);
+	}
+
+	// Values outside a section are rejected.
+	{
+		const auto config = client_config::parse("orphan = 1\n");
+		CHECK(config.warnings.size() == 1);
+		CHECK(config.dvars.empty());
+	}
+
+	// Command generation escapes quotes and backslashes.
+	{
+		const auto config = client_config::parse("[dvars]\nname = a\"b\\c\n");
+		const auto lines = config.build_dvar_commands();
+		CHECK(lines.size() == 1);
+		CHECK(lines[0] == "seta name \"a\\\"b\\\\c\"");
+	}
+
+	// Missing files are not an error and are reported as not loaded.
+	{
+		const auto config = client_config::load("/nonexistent/iw5-client.ini");
+		CHECK(!config.loaded);
+		CHECK(config.dvars.empty());
+	}
+
+	// Startup paths: relative basepath resolves against the config directory.
+	{
+		const auto config = client_config::parse(
+			"[paths]\n"
+			"basepath = game\n"
+			"game = mods/mp_example\n",
+			"/srv/mw3");
+		CHECK(config.paths.basepath == "/srv/mw3/game");
+		CHECK(config.paths.game == "mods/mp_example");
+	}
+
+	// Absolute basepaths are kept, aliases and quoted values are accepted.
+	{
+		const auto config = client_config::parse(
+			"[paths]\n"
+			"fs_basepath = \"C:\\MW3\"\n"
+			"fs_game = \"mods\\mp_example\"\n");
+		CHECK(config.paths.basepath == "C:\\MW3");
+		CHECK(config.paths.game == "mods/mp_example");
+		CHECK(config.warnings.empty());
+	}
+
+	// Invalid game folders are rejected; an empty game means the base game.
+	{
+		const auto config = client_config::parse(
+			"[paths]\n"
+			"game = ../outside\n"
+			"game = /absolute\n"
+			"game = C:/other\n");
+		CHECK(config.paths.game.empty());
+		CHECK(config.warnings.size() == 3);
+
+		const auto cleared = client_config::parse("[paths]\ngame =\n");
+		CHECK(cleared.paths.game.empty());
+		CHECK(cleared.warnings.empty());
+	}
+
+	// Unknown [paths] keys warn, and fs_* in [dvars] is redirected to [paths].
+	{
+		const auto config = client_config::parse("[paths]\ncolour = red\n[dvars]\nfs_game = mods/x\n");
+		CHECK(config.warnings.size() == 2);
+		CHECK(config.paths.game.empty());
+		CHECK(config.find_dvar("fs_game") != nullptr);
+	}
+
+	// The shipped example must parse without warnings.
+	{
+		const auto config = client_config::load("config/iw5-client.ini");
+		CHECK(config.loaded);
+		CHECK(config.warnings.empty());
+	}
+
+	// Valid names.
+	{
+		CHECK(client_config::valid_dvar_name("net_port"));
+		CHECK(client_config::valid_dvar_name("sv_maxclients"));
+		CHECK(!client_config::valid_dvar_name(""));
+		CHECK(!client_config::valid_dvar_name("has space"));
+		CHECK(!client_config::valid_dvar_name("has-dash"));
+	}
+
+	if (failures == 0)
+	{
+		std::cout << "client_config tests: all checks passed\n";
+	}
+
+	return failures == 0 ? 0 : 1;
+}

@@ -5,6 +5,7 @@
 #include "game/game.hpp"
 #include "utils/string.hpp"
 #include "utils/flags.hpp"
+#include "utils/client_config.hpp"
 
 //#define GENERATE_DIFFS
 
@@ -36,7 +37,7 @@ void verify_tls()
 	}
 }
 
-launcher::mode detect_mode_from_arguments()
+launcher::mode detect_mode_from_arguments(const client_config::data& config)
 {
 	if (utils::flags::has_flag("multiplayer"))
 	{
@@ -44,6 +45,16 @@ launcher::mode detect_mode_from_arguments()
 	}
 
 	if (utils::flags::has_flag("singleplayer"))
+	{
+		return launcher::mode::singleplayer;
+	}
+
+	if (config.launch_mode == client_config::mode::multiplayer)
+	{
+		return launcher::mode::multiplayer;
+	}
+
+	if (config.launch_mode == client_config::mode::singleplayer)
 	{
 		return launcher::mode::singleplayer;
 	}
@@ -112,7 +123,13 @@ int main()
 			verify_tls();
 			if (!module_loader::post_start()) return 0;
 
-			auto mode = detect_mode_from_arguments();
+			const auto config = client_config::load_for_process();
+
+			// [paths] must reach the engine before it initializes the filesystem, so the host
+			// restarts itself once with +set instead of queueing those dvars later.
+			if (client_config::relaunch_for_paths(config)) return 0;
+
+			auto mode = detect_mode_from_arguments(config);
 			if (mode == launcher::mode::none)
 			{
 				const launcher launcher;
@@ -128,6 +145,8 @@ int main()
 
 			game::initialize(mode);
 			if (!module_loader::post_load()) return 0;
+
+			client_config::apply(config);
 
 			premature_shutdown = false;
 		}
