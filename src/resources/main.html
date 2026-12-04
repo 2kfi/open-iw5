@@ -361,6 +361,43 @@
             display: block !important;
         }
     </style>
+    <style>
+        body { overflow-y: auto; }
+        .launcher-settings { padding: 18px 22px 24px; }
+        .launcher-settings h2 { margin: 0 0 6px; }
+        .settings-intro { margin: 0 0 14px; color: #9da4b4; font-size: 12px; }
+        .settings-section { border-top: 1px solid rgba(255,255,255,.10); padding: 12px 0 8px; }
+        .settings-section h3 { margin: 0 0 9px; font-size: 14px; color: #e6e9f0; }
+        .settings-row { display: flex; gap: 14px; }
+        .settings-field { flex: 1; min-width: 0; margin-bottom: 10px; }
+        .settings-field label { display: block; margin-bottom: 5px; color: #d7dbe4; font-size: 12px; }
+        .settings-field input, .settings-field select, .settings-field textarea {
+            display: block; width: 100%; border: 1px solid #3e4655; border-radius: 4px;
+            padding: 8px 9px; background: #202631; color: #f3f5f8; font: 12px Segoe UI, Arial, sans-serif;
+            outline: none; user-select: text; -ms-user-select: text; cursor: text;
+        }
+        .settings-field select { cursor: pointer; }
+        .settings-field textarea { resize: vertical; min-height: 72px; line-height: 1.35; }
+        .settings-field input:focus, .settings-field select:focus, .settings-field textarea:focus { border-color: #5c9de8; }
+        .settings-input-row { display: flex; gap: 7px; }
+        .settings-input-row input { flex: 1; }
+        .settings-input-row button, .settings-actions button, .configured-launch button {
+            border: 0; border-radius: 4px; padding: 8px 14px; background: #3a4659; color: #fff;
+            font: 12px Segoe UI, Arial, sans-serif; cursor: pointer;
+        }
+        .settings-actions button.primary, .configured-launch button.primary {
+            background: #2878ca; padding: 9px 22px; font-weight: 600;
+        }
+        .settings-help { display: block; margin-top: 4px; color: #8d96a6; font-size: 11px; }
+        .settings-actions { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+        #settings-status { color: #aab3c2; font-size: 11px; }
+        #settings-status.settings-saved { color: #75cf9a; }
+        #settings-status.settings-error { color: #ff8585; white-space: pre-wrap; }
+        .settings-config-path { color: #818b9c; font-size: 10px; padding-bottom: 8px; word-break: break-all; }
+        .configured-launch { padding: 22px; text-align: center; }
+        .configured-launch h2 { margin: 0 0 16px; }
+        .configured-launch p { margin-top: 12px; }
+    </style>
 </head>
 
 <body>
@@ -391,7 +428,7 @@
 
                 <div class="_home">
                     <div class="container full full-row">
-                        <div class="card" onClick="window.external.selectMode(1)">
+                        <div class="card" id="singleplayer-card" onClick="launchMode(1)">
                             <div class="card-container">
                                 <div class="card-img">
                                     <img
@@ -408,7 +445,7 @@
                             </div>
                         </div>
 
-                        <div class="card" onClick="window.external.selectMode(2)">
+                        <div class="card" id="multiplayer-card" onClick="launchMode(2)">
                             <div class="card-container">
                                 <div class="card-img">
                                     <img
@@ -425,12 +462,103 @@
                             </div>
                         </div>
                     </div>
+                    <div id="configured-launch" class="configured-launch" style="display:none;">
+                        <h2 id="configured-launch-title">Launch configured mode</h2>
+                        <button type="button" class="primary" onclick="launchConfiguredMode()">Launch</button>
+                        <p class="settings-help">Change the default mode in Settings to show both launch choices.</p>
+                    </div>
                 </div>
 
                 <div class="_settings">
 
                     <div class="container full full-row">
-                        <h2>No settings yet!</h2>
+                        <div class="launcher-settings">
+    <h2>Client settings</h2>
+    <p class="settings-intro">Configure the client once. These settings are saved locally and used before the game starts.</p>
+
+    <div class="settings-section">
+        <h3>Launch</h3>
+        <div class="settings-row">
+            <div class="settings-field">
+                <label for="launch-mode">Default launch mode</label>
+                <select id="launch-mode" onchange="updateHomeMode()">
+                    <option value="ask">Ask every time</option>
+                    <option value="singleplayer">Singleplayer</option>
+                    <option value="multiplayer">Multiplayer</option>
+                </select>
+            </div>
+            <div class="settings-field">
+                <label for="gametype">Gametype (optional)</label>
+                <input id="gametype" type="text" placeholder="campaign or so_survival" />
+            </div>
+        </div>
+    </div>
+
+    <div class="settings-section">
+        <h3>Game files</h3>
+        <div class="settings-field">
+            <label for="basepath">Modern Warfare 3 install folder (fs_basepath)</label>
+            <div class="settings-input-row">
+                <input id="basepath" type="text" placeholder="C:\Games\Call of Duty - Modern Warfare 3" />
+                <button type="button" onclick="browseGameFolder()">Browse</button>
+            </div>
+            <span class="settings-help">Select the folder containing the game data and zone files.</span>
+        </div>
+        <div class="settings-field">
+            <label for="game">Game / mod folder (fs_game, optional)</label>
+            <input id="game" type="text" placeholder="mods/example" />
+            <span class="settings-help">Relative to the install folder. Leave empty for the base game.</span>
+        </div>
+    </div>
+
+    <div class="settings-section">
+        <h3>Networking</h3>
+        <div class="settings-row">
+            <div class="settings-field">
+                <label for="master-endpoint">Master server (host:port)</label>
+                <input id="master-endpoint" type="text" placeholder="127.0.0.1:20810" />
+            </div>
+            <div class="settings-field">
+                <label for="connect">Connect to server (optional)</label>
+                <input id="connect" type="text" placeholder="192.168.1.10:27015" />
+            </div>
+        </div>
+    </div>
+
+    <div class="settings-section">
+        <h3>Steam API / SAPIE</h3>
+        <div class="settings-field">
+            <label for="steam-api">External steam_api.dll path</label>
+            <div class="settings-input-row">
+                <input id="steam-api" type="text" placeholder="Leave empty to use the built-in Steam API" />
+                <button type="button" onclick="browseSteamApi()">Browse</button>
+            </div>
+            <span class="settings-help">Optional. Select a compatible 32-bit steam_api.dll. SAPIE is not enabled unless its DLL is supplied.</span>
+        </div>
+    </div>
+
+    <div class="settings-section">
+        <h3>Advanced configuration</h3>
+        <div class="settings-row">
+            <div class="settings-field">
+                <label for="dvars">Dvar overrides</label>
+                <textarea id="dvars" rows="5" placeholder="r_vsync = 0&#10;com_maxfps = 125"></textarea>
+                <span class="settings-help">One name = value entry per line.</span>
+            </div>
+            <div class="settings-field">
+                <label for="commands">Startup commands</label>
+                <textarea id="commands" rows="5" placeholder="echo Open-IW5 configuration loaded&#10;map_rotate"></textarea>
+                <span class="settings-help">One console command per line.</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="settings-actions">
+        <button type="button" class="primary" onclick="saveSettings()">Save settings</button>
+        <span id="settings-status" role="status">Settings have not been saved yet.</span>
+    </div>
+    <div class="settings-config-path">Configuration file: <span id="config-path"></span></div>
+</div>
                     </div>
 
                 </div>
@@ -441,6 +569,127 @@
     </main>
 
     <script>
+        var launcherConfig = __IW5_CLIENT_CONFIG__;
+
+        function setFieldValue(id, value) {
+            document.getElementById(id).value = value || "";
+        }
+
+        function initializeSettings() {
+            setFieldValue("launch-mode", launcherConfig.mode);
+            setFieldValue("basepath", launcherConfig.basepath);
+            setFieldValue("game", launcherConfig.game);
+            setFieldValue("gametype", launcherConfig.gametype);
+            setFieldValue("connect", launcherConfig.connect);
+            setFieldValue("master-endpoint", launcherConfig.master);
+            setFieldValue("steam-api", launcherConfig.steamApi);
+            setFieldValue("dvars", launcherConfig.dvars);
+            setFieldValue("commands", launcherConfig.commands);
+            document.getElementById("config-path").innerText = launcherConfig.configPath || "iw5-client.ini next to open-iw5.exe";
+            updateHomeMode();
+        }
+
+        function cleanSingleLine(value) {
+            return String(value || "").replace(/[\r\n]+/g, " ").replace(/^\s+|\s+$/g, "");
+        }
+
+        function buildConfigIni() {
+            var lines = ["[client]", "mode = " + cleanSingleLine(document.getElementById("launch-mode").value)];
+            var gametype = cleanSingleLine(document.getElementById("gametype").value);
+            var connect = cleanSingleLine(document.getElementById("connect").value);
+            if (gametype) lines.push("gametype = " + gametype);
+            if (connect) lines.push("connect = " + connect);
+
+            var basepath = cleanSingleLine(document.getElementById("basepath").value);
+            var game = cleanSingleLine(document.getElementById("game").value);
+            if (basepath || game) {
+                lines.push("", "[paths]");
+                if (basepath) lines.push("basepath = " + basepath);
+                if (game) lines.push("game = " + game);
+            }
+
+            var master = cleanSingleLine(document.getElementById("master-endpoint").value);
+            if (master) lines.push("", "[master]", "endpoint = " + master);
+
+            var steamApi = cleanSingleLine(document.getElementById("steam-api").value);
+            if (steamApi) lines.push("", "[steam]", "api = " + steamApi);
+
+            var dvars = document.getElementById("dvars").value.replace(/^\s+|\s+$/g, "");
+            if (dvars) lines.push("", "[dvars]", dvars);
+
+            var commands = document.getElementById("commands").value.replace(/^\s+|\s+$/g, "");
+            if (commands) lines.push("", "[commands]", commands);
+
+            return lines.join("\r\n") + "\r\n";
+        }
+
+        function saveSettings() {
+            var response = window.external.saveConfig(buildConfigIni());
+            if (typeof response !== "string") response = String(response || "No response from the client.");
+            var status = document.getElementById("settings-status");
+            if (response.indexOf("ERROR:") === 0) {
+                status.className = "settings-error";
+                status.innerText = response;
+                return false;
+            }
+
+            status.className = "settings-saved";
+            status.innerText = response;
+            launcherConfig.mode = document.getElementById("launch-mode").value;
+            launcherConfig.basepath = document.getElementById("basepath").value;
+            launcherConfig.game = document.getElementById("game").value;
+            launcherConfig.gametype = document.getElementById("gametype").value;
+            launcherConfig.connect = document.getElementById("connect").value;
+            launcherConfig.master = document.getElementById("master-endpoint").value;
+            launcherConfig.steamApi = document.getElementById("steam-api").value;
+            launcherConfig.dvars = document.getElementById("dvars").value;
+            launcherConfig.commands = document.getElementById("commands").value;
+            updateHomeMode();
+            return true;
+        }
+
+        function launchMode(mode) {
+            if (!saveSettings()) {
+                showMenu("settings");
+                return;
+            }
+            window.external.selectMode(mode);
+        }
+
+        function launchConfiguredMode() {
+            var mode = document.getElementById("launch-mode").value;
+            launchMode(mode === "singleplayer" ? 1 : 2);
+        }
+
+        function updateHomeMode() {
+            var mode = document.getElementById("launch-mode").value;
+            var single = document.getElementById("singleplayer-card");
+            var multi = document.getElementById("multiplayer-card");
+            var configured = document.getElementById("configured-launch");
+            var title = document.getElementById("configured-launch-title");
+
+            if (mode === "ask") {
+                single.style.display = "";
+                multi.style.display = "";
+                configured.style.display = "none";
+            } else {
+                single.style.display = "none";
+                multi.style.display = "none";
+                configured.style.display = "block";
+                title.innerText = mode === "singleplayer" ? "Launch Singleplayer" : "Launch Multiplayer";
+            }
+        }
+
+        function browseGameFolder() {
+            var path = window.external.browseFolder(document.getElementById("basepath").value);
+            if (path) document.getElementById("basepath").value = path;
+        }
+
+        function browseSteamApi() {
+            var path = window.external.browseSteamApi();
+            if (path) document.getElementById("steam-api").value = path;
+        }
+
         function activateElement(name, elements) {
             for (var i = 0; i < elements.length; ++i) {
                 var element = elements[i];
@@ -471,6 +720,7 @@
         }
 
         window.onload = function () {
+            initializeSettings();
             showMenu("home");
         };
     </script>
