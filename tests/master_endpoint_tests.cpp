@@ -114,7 +114,7 @@ namespace
 	}
 }
 
-int main()
+int run_master_endpoint_tests()
 {
 	using master_endpoint::site;
 

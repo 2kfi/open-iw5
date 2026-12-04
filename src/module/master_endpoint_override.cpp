@@ -1,5 +1,6 @@
 #include <std_include.hpp>
 #include <loader/loader.hpp>
+#include <loader/module.hpp>
 #include <utils/hook.hpp>
 #include <utils/master_endpoint.hpp>
 #include <utils/nt.hpp>
@@ -8,7 +9,7 @@
 
 #include <cstdlib>
 
-#include "console.hpp"
+#include <module/console.hpp>
 
 namespace
 {
@@ -72,7 +73,7 @@ namespace master_endpoint_override
 		}
 
 		const utils::nt::library self;
-		const auto module = reinterpret_cast<const std::uint8_t*>(self.get_ptr());
+		auto module = reinterpret_cast<std::uint8_t*>(self.get_ptr());
 		const auto optional_header = self.get_optional_header();
 		const auto module_size = optional_header->SizeOfImage;
 		const auto module_base = optional_header->ImageBase;
@@ -92,7 +93,6 @@ namespace master_endpoint_override
 			}
 
 			utils::hook::set<std::uint32_t>(module + start + site.port_offset, port);
-
 			console::info("Master endpoint overridden: %s:%u -> %s:%u\n", site.current_ip.c_str(),
 			              site.current_port, ip.c_str(), port);
 			return true;

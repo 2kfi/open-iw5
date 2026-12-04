@@ -107,10 +107,10 @@ void loader::load_sections(const utils::nt::library& target, const utils::nt::li
 	{
 		this->load_section(target, source, section);
 
-		if (section.Characteristics & IMAGE_SCN_MEM_EXECUTE)
+		if (section->Characteristics & IMAGE_SCN_MEM_EXECUTE)
 		{
-			engine_code_ranges_.emplace_back(section.VirtualAddress,
-			                                 section.VirtualAddress + section.Misc.VirtualSize);
+			engine_code_ranges_.emplace_back(section->VirtualAddress,
+			                                 section->VirtualAddress + section->Misc.VirtualSize);
 		}
 	}
 }

@@ -20,7 +20,7 @@ namespace
 
 #define CHECK(expr) check((expr), #expr, __LINE__)
 
-int main()
+int run_client_config_tests()
 {
 	using client_config::mode;
 

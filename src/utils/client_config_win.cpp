@@ -3,7 +3,7 @@
 #include <cstdlib>
 
 #include "client_config.hpp"
-#include "console.hpp"
+#include <module/console.hpp>
 #include "game/game.hpp"
 
 #include <utils/nt.hpp>

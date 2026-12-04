@@ -3,6 +3,7 @@
 #include "loader/loader.hpp"
 #include "loader/module_loader.hpp"
 #include "game/game.hpp"
+#include "steam/steam.hpp"
 #include "utils/string.hpp"
 #include "utils/flags.hpp"
 #include "utils/client_config.hpp"
@@ -168,6 +169,13 @@ int main()
 
 			// The engine is in memory now, so its master-server endpoint can be redirected.
 			master_endpoint_override::apply(config.master_endpoint);
+
+			// The Steam master-server interface is what a dedicated server registers with. Point
+			// it at the same endpoint so a server run by this client shows up in our master.
+			if (!config.master_endpoint.empty())
+			{
+				steam::SteamMasterServerUpdater()->AddMasterServer(config.master_endpoint.c_str());
+			}
 
 			game::initialize(mode);
 			if (!module_loader::post_load()) return 0;
