@@ -147,7 +147,11 @@ namespace client_config
 	bool save_from_launcher(data& config, const std::string& contents, std::string& error)
 	{
 		const auto path = config.source.empty() ? default_path() : config.source;
-		const auto directory = std::filesystem::path{path}.parent_path().string();
+		auto directory = std::filesystem::path{path}.parent_path().string();
+		if (directory.empty())
+		{
+			directory = std::filesystem::current_path().string();
+		}
 		auto updated = parse(contents, directory);
 
 		if (!updated.warnings.empty())
