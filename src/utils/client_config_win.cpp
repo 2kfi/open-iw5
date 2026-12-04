@@ -199,6 +199,13 @@ namespace client_config
 			++queued;
 		}
 
+		const auto connect = config.build_connect_command();
+		if (!connect.empty())
+		{
+			game::native::Cbuf_AddText(game::native::LOCAL_CLIENT_0, (connect + "\n").c_str());
+			++queued;
+		}
+
 		if (queued > 0)
 		{
 			console::info("Queued %d config command(s)", queued);

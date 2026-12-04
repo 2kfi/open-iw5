@@ -71,19 +71,36 @@ specialops = 1
 
 **CONFIRMED** — the SP build has the developer console: it writes `console_sp.log`, it has the
 `con_*` dvars, and the engine tells the player to *"press shift+tilde to open full console"*. There
-is no `Sys_ShowConsole` symbol in the binary — do not look for one.
+is no `Sys_ShowConsole` symbol in the binary — do not look for one. open-iw5 opens the console by
+engine address (`0x470AF0` for SP, `0x5CF590` for MP in the retail images), in both modes.
 
-**CONFIRMED** — the SP build has **no console `connect` or `openLan` command**; the only `connect`
-literal in the client is the Winsock symbol. The dedicated server, in contrast, has a
-`connect`/`disconnect`/`record`/`demo` command list.
+**CONFIRMED** — the SP build **does** have a console `connect` command. The command names live in
+the engine's name pool rather than next to the handlers, which is why a plain string search misses
+them: `connect` is pool slot `0xa4038d8`, the handler takes `<ip> [port]`, parses the address with
+the engine's own address parser and starts the connection.
+
+So LAN play in singleplayer is a console command:
+
+```
+connect 192.168.1.10
+connect 192.168.1.10 27015
+```
+
+and the client can do it for you at startup:
+
+```ini
+[client]
+connect = 192.168.1.10:27015
+```
 
 LAN-relevant dvars that do exist in the client: `net_port`, `net_ip`, `net_queryPort`,
 `sv_maxclients`, `sv_allowClientConsole`, `cl_connectionAttempts`, `cl_connectTimeout`, and the
 `net_socks*` proxy settings. There is no `net_maxclients`, `sv_lan` or `dedicated` dvar in the
 client.
 
-Until the client has a `connect` command of its own, LAN play in singleplayer goes through the
-Steam/party path (`CL_CoOpSendConnectRequest`) with `[steam] api` pointing at SAPIE.
+**UNKNOWN** — whether a Special Ops co-op session can be joined over a LAN address, or only through
+the Steam/party path (`CL_CoOpSendConnectRequest`) with `[steam] api` pointing at SAPIE. That needs
+two clients.
 
 ## What to test
 

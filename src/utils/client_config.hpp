@@ -42,6 +42,9 @@ namespace client_config
 		// Gametype the client starts with, for example "so_survival" or "campaign". The engine
 		// reads the "g_gametype" dvar when it loads a map, so this is a startup setting.
 		std::string gametype{};
+		// Address the client connects to after startup, as "ip" or "ip:port". The engine has a
+		// console "connect" command, which is what this queues.
+		std::string connect{};
 		std::vector<std::pair<std::string, std::string>> dvars{};
 		std::vector<std::string> commands{};
 		// Master-server endpoint override as "host:port". Empty means the engine's own baked
@@ -56,6 +59,8 @@ namespace client_config
 
 		[[nodiscard]] const std::string* find_dvar(const std::string& name) const;
 		[[nodiscard]] std::vector<std::string> build_dvar_commands() const;
+		// The engine command that connects to [client] connect, empty when it is not set.
+		[[nodiscard]] std::string build_connect_command() const;
 	};
 
 	// Pure parser. Never throws; malformed input becomes a warning. `directory` is used to

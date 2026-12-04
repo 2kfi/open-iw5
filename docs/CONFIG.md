@@ -105,6 +105,24 @@ handler rather than by touching `dvar_t` pointers early.
 This ordering has **not** been verified in a running game either. Treat dvar/command application as
 unverified until it is exercised on Windows.
 
+## Connecting to a server
+
+```ini
+[client]
+connect = 192.168.1.10:27015
+```
+
+The engine has a console `connect` command that takes an address and an optional port, so this key
+queues that command after startup. The address can be written as `ip`, `ip:port` or `ip port`. It
+is the way to reach a LAN server without the launcher.
+
+The same command can be typed in the console the client opens:
+
+```
+connect 192.168.1.10
+connect 192.168.1.10 27015
+```
+
 ## Gametype
 
 ```ini

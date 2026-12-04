@@ -171,6 +171,44 @@ namespace client_config
 			});
 		}
 
+		// "ip", "ip:port" or "ip port". The engine's connect command takes the address and the
+		// port as separate arguments.
+		bool valid_connect(const std::string& value)
+		{
+			auto host = value;
+			auto port = std::string{};
+
+			const auto colon = host.find(':');
+			if (colon != std::string::npos)
+			{
+				port = host.substr(colon + 1);
+				host = host.substr(0, colon);
+			}
+			else
+			{
+				const auto space = host.find(' ');
+				if (space != std::string::npos)
+				{
+					port = host.substr(space + 1);
+					host = host.substr(0, space);
+				}
+			}
+
+			if (!valid_hostname(host)) return false;
+			if (port.empty()) return true;
+
+			if (!std::all_of(port.begin(), port.end(), [](const unsigned char c)
+			{
+				return std::isdigit(c);
+			}))
+			{
+				return false;
+			}
+
+			const auto number = std::strtoul(port.c_str(), nullptr, 10);
+			return number >= 1 && number <= 65535;
+		}
+
 		// Accepts "host:port" where host is an IPv4 address or a hostname and port is 1..65535.
 		bool valid_endpoint(const std::string& value)
 		{
@@ -263,6 +301,34 @@ namespace client_config
 		}
 
 		return lines;
+	}
+
+	std::string data::build_connect_command() const
+	{
+		if (this->connect.empty()) return {};
+
+		// The engine's connect command takes the address and the port as separate arguments.
+		auto host = this->connect;
+		auto port = std::string{};
+
+		const auto colon = host.find(':');
+		if (colon != std::string::npos)
+		{
+			port = host.substr(colon + 1);
+			host = host.substr(0, colon);
+		}
+		else
+		{
+			const auto space = host.find(' ');
+			if (space != std::string::npos)
+			{
+				port = host.substr(space + 1);
+				host = host.substr(0, space);
+			}
+		}
+
+		if (port.empty()) return "connect " + host;
+		return "connect " + host + " " + port;
 	}
 
 	data parse(const std::string& text, const std::string& directory)
@@ -386,6 +452,22 @@ namespace client_config
 					else
 					{
 						config.gametype = value;
+					}
+				}
+				else if (lower(key) == "connect")
+				{
+					if (value.empty())
+					{
+						config.connect.clear();
+					}
+					else if (!valid_connect(value))
+					{
+						warn(config, number, "invalid connect address '" + value
+							+ "' (expected an address such as 192.168.1.10 or 192.168.1.10:27015)");
+					}
+					else
+					{
+						config.connect = value;
 					}
 				}
 				else

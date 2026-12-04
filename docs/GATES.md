@@ -121,12 +121,19 @@ missing pieces are data files, not engine code.
 
 ### G2.3 — LAN in singleplayer
 
-The SP build has the developer console (shift+tilde) but **no** `connect` command: the only
-`connect` literal in the client is the Winsock symbol. Until the host adds a command for it, LAN
-play in SP has to go through the Steam/party path (`CL_CoOpSendConnectRequest`) with
-`[steam] api` pointing at SAPIE.
+The SP build has the developer console (shift+tilde) and **does** have a console `connect` command
+(the command names live in the engine's name pool, which is why a plain string search misses them).
+open-iw5 opens the console in both modes.
 
-LAN-relevant dvars that do exist: `net_port`, `net_ip`, `sv_maxclients`, `sv_allowClientConsole`.
+1. Type `connect 192.168.1.10` (or `connect 192.168.1.10 27015`) in the console, or set
+   `[client] connect = 192.168.1.10:27015` and let the client queue it.
+2. Start a dedicated server on that machine.
+
+Expected: the client connects. LAN-relevant dvars that exist: `net_port`, `net_ip`,
+`sv_maxclients`, `sv_allowClientConsole`.
+
+Unknown: whether a Special Ops co-op session can be joined this way, or only through the
+Steam/party path (`CL_CoOpSendConnectRequest`) with `[steam] api` pointing at SAPIE.
 
 Expected result of GATE 2: a standalone singleplayer client with the campaign and Special Ops
 co-op, without the launcher.

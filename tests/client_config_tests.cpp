@@ -208,6 +208,29 @@ int run_client_config_tests()
 		CHECK(invalid.warnings.size() == 1);
 	}
 
+	// Connect address.
+	{
+		const auto config = client_config::parse("[client]\nconnect = 192.168.1.10\n");
+		CHECK(config.connect == "192.168.1.10");
+		CHECK(config.build_connect_command() == "connect 192.168.1.10");
+		CHECK(config.warnings.empty());
+
+		const auto with_port = client_config::parse("[client]\nconnect = 192.168.1.10:27015\n");
+		CHECK(with_port.connect == "192.168.1.10:27015");
+		CHECK(with_port.build_connect_command() == "connect 192.168.1.10 27015");
+
+		const auto spaced = client_config::parse("[client]\nconnect = 192.168.1.10 27015\n");
+		CHECK(spaced.build_connect_command() == "connect 192.168.1.10 27015");
+
+		const auto invalid = client_config::parse(
+			"[client]\n"
+			"connect = 192.168.1.10:0\n"
+			"connect = 192.168.1.10:70000\n"
+			"connect = :27015\n");
+		CHECK(invalid.connect.empty());
+		CHECK(invalid.warnings.size() == 3);
+	}
+
 	// Master endpoint override.
 	{
 		const auto config = client_config::parse("[master]\nendpoint = 127.0.0.1:20810\n");

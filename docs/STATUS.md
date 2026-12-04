@@ -16,6 +16,7 @@ been observed in a running game.
 | `[paths]` parsing and validation (basepath, game, aliases) | done | CONFIRMED — unit tests |
 | `[client] mode` parsing (`ask`/`multiplayer`/`singleplayer`, `mp`/`sp`) | done | CONFIRMED — unit tests |
 | `[client] gametype` parsing and startup forwarding (`+set g_gametype`) | implemented | CONFIRMED that `g_gametype` is the client gametype selector (code xrefs in the supplied `iw5-mod.exe`); in-game effect UNKNOWN |
+| `[client] connect` parsing and queuing of the engine's `connect` command | implemented | CONFIRMED that the engine has a console `connect <ip> [port]` command (name pool slot `0xa4038d8`, handler `0xa6fc76b` in the supplied build); in-game effect UNKNOWN |
 | `[master] endpoint` parsing and validation | done | CONFIRMED — unit tests |
 | `[steam] api` path parsing | done | CONFIRMED — unit tests |
 | Master endpoint override (patch the engine's endpoint builder) | implemented | CONFIRMED against the supplied `iw5-mod.exe` — the scanner finds the builder and the patch resolves to the configured address; in-game effect UNKNOWN |
