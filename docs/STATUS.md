@@ -68,6 +68,7 @@ been observed in a running game.
 ## Related
 
 - Test gates: `docs/GATES.md`.
+- Singleplayer, Special Ops and campaign: `docs/SP.md`.
 - Configuration reference: `docs/CONFIG.md`.
 - Windows build and runtime layout: `docs/BUILD_WINDOWS.md`.
 - Endpoint evidence and the server-side tooling: [2kfi/iw5-toolkit](https://github.com/2kfi/iw5-toolkit)
