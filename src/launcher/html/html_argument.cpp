@@ -66,7 +66,7 @@ void html_argument::set_string(const std::string& value) const
 	const auto required = value.empty()
 		? 0
 		: MultiByteToWideChar(CP_UTF8, 0, value.data(), static_cast<int>(value.size()), nullptr, 0);
-	if (required < 0) return;
+	if (!value.empty() && required <= 0) return;
 
 	auto* wide = SysAllocStringLen(nullptr, static_cast<UINT>(required));
 	if (!wide) return;
