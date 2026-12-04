@@ -35,12 +35,12 @@ std::string html_argument::get_string() const
 	const auto length = static_cast<int>(SysStringLen(this->value_->bstrVal));
 	if (length == 0) return {};
 
-	const auto required = WideCharToMultiByte(CP_UTF8, 0, this->value_->bstrVal, length, nullptr, 0,
+	const auto required = WideCharToMultiByte(CP_ACP, 0, this->value_->bstrVal, length, nullptr, 0,
 	                                          nullptr, nullptr);
 	if (required <= 0) return {};
 
 	std::string result(static_cast<std::size_t>(required), '\0');
-	WideCharToMultiByte(CP_UTF8, 0, this->value_->bstrVal, length, result.data(), required, nullptr, nullptr);
+	WideCharToMultiByte(CP_ACP, 0, this->value_->bstrVal, length, result.data(), required, nullptr, nullptr);
 	return result;
 }
 
@@ -64,7 +64,7 @@ void html_argument::set_string(const std::string& value) const
 
 	const auto required = value.empty()
 		? 0
-		: MultiByteToWideChar(CP_UTF8, 0, value.data(), static_cast<int>(value.size()), nullptr, 0);
+		: MultiByteToWideChar(CP_ACP, 0, value.data(), static_cast<int>(value.size()), nullptr, 0);
 	if (!value.empty() && required <= 0) return;
 
 	auto* wide = SysAllocStringLen(nullptr, static_cast<UINT>(required));
@@ -72,7 +72,7 @@ void html_argument::set_string(const std::string& value) const
 
 	if (required > 0)
 	{
-		MultiByteToWideChar(CP_UTF8, 0, value.data(), static_cast<int>(value.size()), wide, required);
+		MultiByteToWideChar(CP_ACP, 0, value.data(), static_cast<int>(value.size()), wide, required);
 	}
 
 	this->value_->vt = VT_BSTR;
