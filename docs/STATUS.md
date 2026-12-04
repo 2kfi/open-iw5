@@ -19,6 +19,7 @@ been observed in a running game.
 | `[steam] api` path parsing | done | CONFIRMED — unit tests |
 | Master endpoint override (patch the engine's endpoint builder) | implemented | CONFIRMED against the supplied `iw5-mod.exe` — the scanner finds the builder and the patch resolves to the configured address; in-game effect UNKNOWN |
 | External `steam_api.dll` (SAPIE) used instead of the built-in API | implemented | UNKNOWN in game — Windows-only path, never compiled here |
+| Steam master-server interface speaks the DP master protocol | implemented | CONFIRMED — portable protocol tests; in-game effect UNKNOWN |
 | Mode precedence: CLI flags > `[client] mode` > HTML launcher | implemented | UNKNOWN in game — CLI precedence lives in `src/main.cpp`, not covered by the portable tests |
 | Config discovery (`-config=`, `-config <path>`, next to the exe) | implemented | UNKNOWN in game — Windows-only code path, never compiled here |
 | `[paths]` forwarding via one guarded self-restart (`+set fs_basepath/fs_game`) | implemented | STRONGLY INFERRED — mechanism derived from `GetCommandLineA` imports and engine startup order |
@@ -64,8 +65,9 @@ been observed in a running game.
 
 ## Related
 
+- Test gates: `docs/GATES.md`.
 - Configuration reference: `docs/CONFIG.md`.
 - Windows build and runtime layout: `docs/BUILD_WINDOWS.md`.
 - Endpoint evidence and the server-side tooling: [2kfi/iw5-toolkit](https://github.com/2kfi/iw5-toolkit)
-  (`iw5c/docs/reverse-engineering/EVIDENCE.md`).
+  (`iw5c/docs/reverse-engineering/EVIDENCE.md`, `iw5c/docs/reverse-engineering/IW5_MOD.md`).
 - Project-wide state: `handoff.md` and `PROJECT_STATUS.md` in `2kfi/iw5-toolkit`.

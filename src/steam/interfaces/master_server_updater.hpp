@@ -15,10 +15,8 @@ namespace steam
 	// packet, sends it to the address the interface reports, and feeds the replies back in.
 	class master_server_updater
 	{
-	protected:
-		~master_server_updater() = default;
-
 	public:
+		~master_server_updater() = default;
 		virtual void SetActive(bool bActive);
 		virtual void SetHeartbeatInterval(int iHeartbeatInterval);
 		virtual bool HandleIncomingPacket(const void* pData, int cbData, unsigned int srcIP,

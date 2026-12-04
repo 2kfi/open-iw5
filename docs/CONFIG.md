@@ -131,7 +131,11 @@ list query.
 - Without this key the client keeps the baked endpoint and behaves exactly as upstream.
 
 The dedicated server is a different story: `iw5mp_server.exe` has no baked endpoint at all, it
-takes the master address from the Steam master-server interface.
+takes the master address from the Steam master-server interface. That interface used to be a stub,
+so a server run by this client never registered anywhere and the engine reported `No Steam Master
+Servers found. Server will be LAN visible only.`. It now speaks the DP master protocol
+(`heartbeat`, `getinfo <challenge>`, `infoResponse`), and `[master] endpoint` is registered with it,
+so a server started by this client shows up in our master server.
 
 ## Steam API
 

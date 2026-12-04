@@ -3,6 +3,7 @@
 #include <cstdlib>
 
 #include "client_config.hpp"
+#include <loader/module.hpp>
 #include <module/console.hpp>
 #include "game/game.hpp"
 
@@ -129,7 +130,7 @@ namespace client_config
 
 		if (config.loaded)
 		{
-			console::log("Loaded client config %s (mode: %s, %zu dvars, %zu commands)", path.c_str(),
+			console::info("Loaded client config %s (mode: %s, %zu dvars, %zu commands)", path.c_str(),
 			             mode_name(config.launch_mode), config.dvars.size(), config.commands.size());
 		}
 
@@ -196,7 +197,7 @@ namespace client_config
 
 		if (queued > 0)
 		{
-			console::log("Queued %d config command(s)", queued);
+			console::info("Queued %d config command(s)", queued);
 		}
 	}
 }

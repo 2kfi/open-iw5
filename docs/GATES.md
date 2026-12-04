@@ -1,0 +1,112 @@
+# Test gates
+
+A gate is a list of checks that can be run against a build of this client. Each gate says what to
+do, what to expect and what the result proves. Gates are ordered: a later gate assumes the earlier
+ones passed.
+
+## GATE 1 — the client starts and talks to our services
+
+Build: GitHub Actions on `2kfi/open-iw5` (`.github/workflows/build.yml`), artifact
+`open-iw5-client-win32` (contains `open-iw5.exe`, `iw5-client.ini` and the docs).
+The build also runs `open-iw5-config-tests.exe`, so the parser is checked before the binary is
+handed over.
+
+### G1.1 — the client starts
+
+1. Copy `open-iw5.exe` into a folder.
+2. Put `iw5mp_server.exe` (SHA-256
+   `f271c305117b79242e254e9f64bd5aa2993cac8e57975243ebd44cd576418d20`) in the **current working
+   directory** — the loader reads it from there, not from the exe folder.
+3. Start `open-iw5.exe` from that folder.
+
+Expected: the launcher appears, or the client starts directly when `[client] mode` is set.
+
+### G1.2 — the console is there and LAN works
+
+1. The client shows its console window (`Sys_ShowConsole` is called by the client).
+2. Type `connect 127.0.0.1` (or the LAN address of a dedicated server) in the console.
+
+Expected: the client connects. This proves the console and the LAN path.
+
+### G1.3 — the configuration file is read
+
+1. Put `iw5-client.ini` next to `open-iw5.exe`:
+
+   ```ini
+   [client]
+   mode = multiplayer
+
+   [master]
+   endpoint = 127.0.0.1:20810
+
+   [commands]
+   echo config loaded
+   ```
+
+2. Start the client.
+
+Expected: no launcher, the client starts in multiplayer mode and the console shows the configured
+master endpoint (`Master endpoint overridden: 204.216.214.159:20810 -> 127.0.0.1:20810`).
+
+### G1.4 — the client talks to our master
+
+1. Start a master server: `2kfi/master-server` (branch `rea-fork`) or `dpmaster/` from
+   `2kfi/iw5-toolkit`, both on UDP `20810`.
+2. Start a dedicated server that registers with it (the client can host one, see G1.5).
+3. In the client, open the server browser.
+
+Expected: the private server is listed. This proves the endpoint override works in game — the one
+thing that could not be proven without a Windows runtime.
+
+### G1.5 — a dedicated server registers with our master
+
+1. Start the client with `+set dedicated 1` (or use a dedicated server build) and the same
+   `[master] endpoint`.
+2. Watch the master server log.
+
+Expected: the master logs `Server registered for game IW5`. Before this change the engine reported
+`No Steam Master Servers found. Server will be LAN visible only.`
+
+### G1.6 — SAPIE provides the Steam API
+
+1. Get SAPIE's 32-bit `steam_api.dll` and put `sapie_server.txt` (host:port) and `steam_appid.txt`
+   next to the game executable.
+2. Add to `iw5-client.ini`:
+
+   ```ini
+   [steam]
+   api = C:\Games\iw5\sapie\steam_api.dll
+   ```
+
+3. Start the client and sign in to SAPIE.
+
+Expected: the client shows up in SAPIE's session list, and friends and lobbies work through SAPIE
+instead of the built-in stubs.
+
+## GATE 2 — single player with Special Ops and campaign
+
+Depends on GATE 1 passing.
+
+### G2.1 — the campaign runs
+
+1. Point `[paths] basepath` at a MW3 installation and start the client in singleplayer mode.
+2. Use the engine's `path` console command.
+
+Expected: the search path contains the install folder and the campaign maps load.
+
+### G2.2 — Special Ops co-op runs
+
+1. With the DLC content present, start a `so_survival` session (`specialops` dvar and the
+   `maps/_specialops` content).
+
+Expected: the Special Ops gametype is selectable and a co-op session can be hosted and joined.
+
+Expected result of GATE 2: a standalone singleplayer client with the campaign and Special Ops
+co-op, without the launcher.
+
+## Notes
+
+- The client is Win32/x86 and needs MSVC runtime components on the target machine.
+- The engine binary is proprietary and is never committed; each tester supplies their own copy.
+- Everything in these gates that is marked "expected" is still unverified until someone runs them:
+  the evidence classes are in `docs/STATUS.md`.
