@@ -90,11 +90,12 @@ namespace master_endpoint_override
 			for (std::size_t i = 0; i < blobs.size(); i++)
 			{
 				utils::hook::set<std::uint32_t>(module + start + site.blob_offsets[4 + i], blobs[i]);
+				site.blob_b[i] = blobs[i];
 			}
 
 			utils::hook::set<std::uint32_t>(module + start + site.port_offset, port);
 			console::info("Master endpoint overridden: %s:%u -> %s:%u\n", site.current_ip.c_str(),
-			              site.current_port, ip.c_str(), port);
+			              site.current_port, master_endpoint::resolve_ip(site).c_str(), port);
 			return true;
 		}
 

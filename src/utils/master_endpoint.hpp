@@ -21,11 +21,16 @@ namespace master_endpoint
 		std::array<std::size_t, 8> blob_offsets{};
 		// Blob A as it is currently stored, needed to compute a replacement for blob B.
 		std::array<std::uint32_t, 4> blob_a{};
+		// Blob B as it is currently stored.
+		std::array<std::uint32_t, 4> blob_b{};
 		// Byte offset of the 32-bit port immediate (the operand of `push $port`).
 		std::size_t port_offset{};
 		std::string current_ip{};
 		unsigned current_port{};
 	};
+
+	// The address the builder produces from the stored blobs, that is blob A XOR blob B.
+	[[nodiscard]] std::string resolve_ip(const site& found);
 
 	// Scans an in-memory image for the master endpoint builder.
 	// `image`/`size` is the range to scan (the engine's executable sections).

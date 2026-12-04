@@ -142,6 +142,22 @@ int run_master_endpoint_tests()
 		CHECK(xored.compare(0, 10, std::string("127.0.0.1\0", 10)) == 0);
 	}
 
+	// The stored blobs resolve to the baked endpoint, and to the replacement after patching.
+	{
+		const auto fixture = make_fixture("204.216.214.159", 20810);
+		site found{};
+		CHECK(master_endpoint::find(fixture.module.data() + fixture.code_offset, fixture.code_size,
+		                            fixture.module.data(), fixture.module.size(), fixture.module_base, found));
+		CHECK(master_endpoint::resolve_ip(found) == "204.216.214.159");
+
+		const auto blobs = master_endpoint::replacement_blobs(found, "127.0.0.1");
+		for (std::size_t i = 0; i < blobs.size(); i++)
+		{
+			found.blob_b[i] = blobs[i];
+		}
+		CHECK(master_endpoint::resolve_ip(found) == "127.0.0.1");
+	}
+
 	// A different baked endpoint is found too.
 	{
 		const auto fixture = make_fixture("10.0.0.7", 27960);

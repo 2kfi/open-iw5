@@ -132,6 +132,7 @@ namespace master_endpoint
 			for (std::size_t i = 0; i < 4; i++)
 			{
 				out.blob_a[i] = movl[index + i].value;
+				out.blob_b[i] = movl[index + i + 4].value;
 			}
 			out.port_offset = port_offset;
 			out.current_ip = ip;
@@ -140,6 +141,29 @@ namespace master_endpoint
 		}
 
 		return false;
+	}
+
+	std::string resolve_ip(const site& found)
+	{
+		std::string blob_a;
+		std::string blob_b;
+		for (const auto value : found.blob_a)
+		{
+			append_blob(blob_a, value);
+		}
+		for (const auto value : found.blob_b)
+		{
+			append_blob(blob_b, value);
+		}
+
+		std::string result;
+		for (std::size_t i = 0; i < blob_a.size(); i++)
+		{
+			result.push_back(static_cast<char>(blob_a[i] ^ blob_b[i]));
+		}
+
+		const auto terminator = result.find('\0');
+		return terminator == std::string::npos ? result : result.substr(0, terminator);
 	}
 
 	std::array<std::uint32_t, 4> replacement_blobs(const site& found, const std::string& ip)
