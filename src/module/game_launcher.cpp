@@ -46,12 +46,8 @@ private:
 		s_info.cb = sizeof(s_info);
 
 		const auto path = self.get_path();
-
-		// Keep the original arguments: the config bootstrap may have restarted the process with
-		// +set fs_basepath / +set fs_game (and the user may have supplied -config=<path>).
-		// Rebuilding the command line from only the executable path silently drops those values.
-		std::string cmdline = GetCommandLineA();
-		cmdline += singleplayer ? " -singleplayer" : " -multiplayer";
+		std::string cmdline = utils::string::va("\"%s\" %s", path.data(),
+		                                        singleplayer ? "-singleplayer" : "-multiplayer");
 
 		CreateProcessA(path.data(), cmdline.data(), nullptr, nullptr, false, NULL, nullptr, nullptr, &s_info, &p_info);
 
