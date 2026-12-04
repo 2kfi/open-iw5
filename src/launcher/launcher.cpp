@@ -154,12 +154,12 @@ void launcher::create_main_menu()
 		params->result.set_string(message);
 	});
 
-	this->main_window_.register_callback("browseFolder", [this](html_frame::callback_params* params)
+	this->main_window_.register_callback("browseFolder", [this]([[maybe_unused]] html_frame::callback_params* params)
 	{
 		params->result.set_string(browse_for_folder(this->main_window_));
 	});
 
-	this->main_window_.register_callback("browseSteamApi", [this](html_frame::callback_params* params)
+	this->main_window_.register_callback("browseSteamApi", [this]([[maybe_unused]] html_frame::callback_params* params)
 	{
 		params->result.set_string(browse_for_steam_api(this->main_window_));
 	});
