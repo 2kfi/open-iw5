@@ -4,6 +4,16 @@
 #include "loader.hpp"
 #include "binary_loader.hpp"
 
+namespace
+{
+	std::vector<std::pair<std::size_t, std::size_t>> engine_code_ranges_;
+}
+
+const std::vector<std::pair<std::size_t, std::size_t>>& loader::engine_code_ranges()
+{
+	return engine_code_ranges_;
+}
+
 loader::loader(const launcher::mode mode) : mode_(mode)
 {
 }
@@ -96,6 +106,12 @@ void loader::load_sections(const utils::nt::library& target, const utils::nt::li
 	for (auto& section : source.get_section_headers())
 	{
 		this->load_section(target, source, section);
+
+		if (section->Characteristics & IMAGE_SCN_MEM_EXECUTE)
+		{
+			engine_code_ranges_.emplace_back(section->VirtualAddress,
+			                                 section->VirtualAddress + section->Misc.VirtualSize);
+		}
 	}
 }
 

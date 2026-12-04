@@ -8,6 +8,7 @@ on:
     branches:
       - "*"
     types: [opened, synchronize, reopened]
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.ref }}
@@ -15,38 +16,50 @@ concurrency:
 
 jobs:
   build:
-    name: Build binaries
+    name: Build client and run config tests
     runs-on: windows-2022
-    strategy:
-      matrix:
-        configuration:
-          - Debug
-          - Release
     steps:
       - name: Check out files
-        uses: actions/checkout@v3.5.2
+        uses: actions/checkout@v4
         with:
-          submodules: true
+          submodules: recursive
           fetch-depth: 0
-          # NOTE - If LFS ever starts getting used during builds, switch this to true!
           lfs: false
 
       - name: Add msbuild to PATH
-        uses: microsoft/setup-msbuild@v1.3.1
+        uses: microsoft/setup-msbuild@v2
 
       - name: Generate project files
-        run: tools/premake5 vs2022
+        # The repository ships premake 5.0.0-beta2 in tools/. Newer premake releases reject the
+        # upstream "FatalCompileWarnings" setting, so the bundled one is used.
+        run: tools\premake5 vs2022
 
       - name: Set up problem matching
         uses: ammaraskar/msvc-problem-matcher@master
 
-      - name: Build ${{matrix.configuration}} binaries
-        run: msbuild /m /v:minimal /p:Configuration=${{matrix.configuration}} /p:Platform=Win32 build/open-iw5.sln
+      - name: Build the client
+        run: msbuild /m /v:minimal /p:Configuration=Release /p:Platform=Win32 build/open-iw5.sln
 
-      - name: Upload ${{matrix.configuration}} binaries
-        uses: actions/upload-artifact@v3.1.2
+      - name: Build the config tests
+        run: msbuild /m /v:minimal /p:Configuration=Release /p:Platform=Win32 build/open-iw5-config-tests.vcxproj
+
+      - name: Run the config tests
+        shell: cmd
+        run: build\bin\Win32\Release\open-iw5-config-tests.exe
+
+      - name: Package the client
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Copy-Item build/bin/Win32/Release/open-iw5.exe package/
+          Copy-Item config/iw5-client.ini package/
+          Copy-Item docs/CONFIG.md package/
+          Copy-Item docs/STATUS.md package/
+          Copy-Item docs/BUILD_WINDOWS.md package/
+          Compress-Archive -Path package/* -DestinationPath open-iw5-client.zip -Force
+
+      - name: Upload the client
+        uses: actions/upload-artifact@v4
         with:
-          name: ${{matrix.configuration}} binaries
-          path: |
-            build/bin/Win32/${{matrix.configuration}}/open-iw5.exe
-            build/bin/Win32/${{matrix.configuration}}/open-iw5.pdb
+          name: open-iw5-client-win32
+          path: open-iw5-client.zip

@@ -84,8 +84,11 @@ workspace "open-iw5"
 		kind "ConsoleApp"
 		language "C++"
 
-		pchheader "std_include.hpp"
-		pchsource "src/std_include.cpp"
+		-- The shared header is force included instead of used as a precompiled header, so that
+		-- sources without Windows dependencies can be compiled as part of this project.
+		buildoptions {
+			"/FIstd_include.hpp"
+		}
 		
 		linkoptions {
 			"/IGNORE:4254",
@@ -117,6 +120,27 @@ workspace "open-iw5"
 		end
 
 		dependencies.imports()
+
+	project "open-iw5-config-tests"
+		kind "ConsoleApp"
+		language "C++"
+		cppdialect "C++20"
+		architecture "x86"
+		platforms "Win32"
+		warnings "Extra"
+		files {
+			"./tests/tests_main.cpp",
+			"./tests/client_config_tests.cpp",
+			"./tests/master_endpoint_tests.cpp",
+			"./tests/master_server_protocol_tests.cpp",
+			"./src/utils/client_config.cpp",
+			"./src/utils/client_config.hpp",
+			"./src/utils/master_endpoint.cpp",
+			"./src/utils/master_endpoint.hpp",
+			"./src/steam/master_server_protocol.cpp",
+			"./src/steam/master_server_protocol.hpp"
+		}
+		includedirs { "./src" }
 
 	group "Dependencies"
 		dependencies.projects()
