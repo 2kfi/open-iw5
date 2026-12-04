@@ -94,8 +94,14 @@ Depends on GATE 1 passing.
 
 ### G2.1 — the campaign runs
 
-1. Point `[paths] basepath` at a MW3 installation and start the client in singleplayer mode.
-2. Use the engine's `path` console command.
+1. Point `[paths] basepath` at a MW3 installation and use `[client] mode = ask`.
+2. Start the client, choose Singleplayer in the HTML launcher, and use the engine's `path` console
+   command.
+3. Confirm the search path contains the configured install folder.
+
+This specifically exercises the launcher handoff: the selected mode must retain the
+`+set fs_basepath` forwarded by the startup restart. Also test `mode = singleplayer` directly to
+separate launcher selection from SP engine initialization.
 
 Expected: the search path contains the install folder and the campaign maps load.
 
@@ -140,6 +146,8 @@ co-op, without the launcher.
 
 ## Notes
 
+- Ordinary video, audio, controls, and gameplay options already exposed by the game's Settings
+  tab should be changed there. The startup INI is for bootstrap values and advanced overrides.
 - The client is Win32/x86 and needs MSVC runtime components on the target machine.
 - The engine binary is proprietary and is never committed; each tester supplies their own copy.
 - Everything in these gates that is marked "expected" is still unverified until someone runs them:
