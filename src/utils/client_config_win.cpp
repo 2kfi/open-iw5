@@ -219,7 +219,8 @@ namespace client_config
 		// CreateProcess inherits when lpEnvironment is null, and the C runtime's own table
 		// is kept in sync so std::getenv observes the marker in this process too.
 		SetEnvironmentVariableA(PATHS_FORWARDED_ENV, "1");
-		_putenv(PATHS_FORWARDED_ENV "=1");
+		static std::string env_marker = std::string(PATHS_FORWARDED_ENV) + "=1";
+		_putenv(env_marker.c_str());
 
 		console::info("Restarting client to forward startup settings: %s", command_line.c_str());
 
@@ -238,7 +239,8 @@ namespace client_config
 		if (!created)
 		{
 			SetEnvironmentVariableA(PATHS_FORWARDED_ENV, nullptr);
-			_putenv(PATHS_FORWARDED_ENV "=");
+			static std::string env_cleared = std::string(PATHS_FORWARDED_ENV) + "=";
+			_putenv(env_cleared.c_str());
 			throw std::runtime_error("Unable to restart the client with [paths]: error "
 				+ std::to_string(GetLastError()));
 		}
