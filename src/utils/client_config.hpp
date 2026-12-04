@@ -42,6 +42,12 @@ namespace client_config
 		path_config paths{};
 		std::vector<std::pair<std::string, std::string>> dvars{};
 		std::vector<std::string> commands{};
+		// Master-server endpoint override as "host:port". Empty means the engine's own baked
+		// endpoint is used.
+		std::string master_endpoint{};
+		// Path to an external steam_api.dll, for example SAPIE's. Empty means the built-in
+		// implementation is used.
+		std::string steam_api_path{};
 		std::vector<diagnostic> warnings{};
 		std::string source{};
 		bool loaded{false};

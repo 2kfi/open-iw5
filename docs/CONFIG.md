@@ -105,6 +105,49 @@ handler rather than by touching `dvar_t` pointers early.
 This ordering has **not** been verified in a running game either. Treat dvar/command application as
 unverified until it is exercised on Windows.
 
+## Master-server endpoint
+
+```ini
+[master]
+endpoint = 127.0.0.1:20810
+```
+
+The engine does not read the master address from a dvar. It builds `204.216.214.159:20810` from
+two 16-byte blobs that are XORed at runtime and from the port literal `0x514a`, formats the result
+with `"%s:%hu"` and hands it to the engine address parser. `net_masterServerPort` is a registered
+dvar name but no code references it, so it cannot redirect the lookup.
+
+`[master] endpoint` therefore patches that builder in memory: the XOR blobs are rewritten so the
+engine resolves the configured address, and the port literal is replaced. The patch is applied
+after the engine is loaded and before it initializes, so it is in place before the first server
+list query.
+
+- The host is resolved once at startup; a hostname is resolved to its IPv4 address because the
+  engine can only build an IP literal.
+- The builder is located by pattern, not by a fixed address, so the patch works with any engine
+  build that uses the same construction. The scanner is `src/utils/master_endpoint.cpp` and is unit
+  tested; `master_endpoint_scan.py` in `2kfi/iw5-toolkit` runs the same algorithm offline against
+  a binary.
+- Without this key the client keeps the baked endpoint and behaves exactly as upstream.
+
+The dedicated server is a different story: `iw5mp_server.exe` has no baked endpoint at all, it
+takes the master address from the Steam master-server interface.
+
+## Steam API
+
+```ini
+[steam]
+api = C:\Games\iw5\sapie\steam_api.dll
+```
+
+By default the client uses its own built-in Steam API implementation. When `[steam] api` points at
+a `steam_api.dll`, that library is loaded and the engine's `steam_api.dll` imports are resolved to
+it instead. This is how SAPIE's library is used: friends, lobbies and server lists then go through
+SAPIE rather than the built-in stubs.
+
+SAPIE additionally needs `sapie_server.txt` (host:port) and `steam_appid.txt` next to the game
+executable; those files are read by SAPIE's own library, not by this client.
+
 ## Mode precedence
 
 1. `-multiplayer` / `-singleplayer` flags.
@@ -115,14 +158,13 @@ unverified until it is exercised on Windows.
 
 ## What is deliberately not configurable
 
-**The master-server endpoint.** `iw5-mod.exe` builds `204.216.214.159:20810` from obfuscated
-immediates (`0xa71b66d`, see `iw5c/docs/reverse-engineering/EVIDENCE.md` E7/E7a in
-[2kfi/iw5-toolkit](https://github.com/2kfi/iw5-toolkit)) and passes
-the resulting string straight to the engine address parser. The registered `net_masterServerPort`
-dvar is not consumed by that builder, and the endpoint is an IP literal, so a hosts-file redirect
-cannot move it either. Adding a config key that claims to change it would be a lie. Options that do
-work are server-side (run the master on the address the client expects) or a future engine-level
-redirect, which is not implemented.
+**The master-server endpoint of the stock client.** This is the engine's own limitation, not the
+configuration layer's: `iw5-mod.exe` builds `204.216.214.159:20810` from obfuscated immediates
+(`0xa71b66d` in that build) and passes the resulting string straight to the engine address parser.
+The registered `net_masterServerPort` dvar is not consumed by that builder, and the endpoint is an
+IP literal, so a hosts-file redirect cannot move it either. In this fork the endpoint *can* be
+changed with `[master] endpoint`, which patches the builder in memory; the stock client has no such
+option.
 
 ## Validation
 

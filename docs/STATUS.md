@@ -15,18 +15,23 @@ been observed in a running game.
 | Section/key validation, comments, quoting, duplicates, escaping | done | CONFIRMED — unit tests |
 | `[paths]` parsing and validation (basepath, game, aliases) | done | CONFIRMED — unit tests |
 | `[client] mode` parsing (`ask`/`multiplayer`/`singleplayer`, `mp`/`sp`) | done | CONFIRMED — unit tests |
+| `[master] endpoint` parsing and validation | done | CONFIRMED — unit tests |
+| `[steam] api` path parsing | done | CONFIRMED — unit tests |
+| Master endpoint override (patch the engine's endpoint builder) | implemented | CONFIRMED against the supplied `iw5-mod.exe` — the scanner finds the builder and the patch resolves to the configured address; in-game effect UNKNOWN |
+| External `steam_api.dll` (SAPIE) used instead of the built-in API | implemented | UNKNOWN in game — Windows-only path, never compiled here |
 | Mode precedence: CLI flags > `[client] mode` > HTML launcher | implemented | UNKNOWN in game — CLI precedence lives in `src/main.cpp`, not covered by the portable tests |
 | Config discovery (`-config=`, `-config <path>`, next to the exe) | implemented | UNKNOWN in game — Windows-only code path, never compiled here |
 | `[paths]` forwarding via one guarded self-restart (`+set fs_basepath/fs_game`) | implemented | STRONGLY INFERRED — mechanism derived from `GetCommandLineA` imports and engine startup order |
 | `[dvars]` / `[commands]` queued with `Cbuf_AddText` after `post_load` | implemented | UNKNOWN — execution order in game not observed |
 | `open-iw5-config-tests` Windows test project | added to `premake5.lua` | not built — no MSVC/Wine in this workspace |
-| Master-server endpoint override | deliberately not implemented | CONFIRMED — endpoint is built from immediates at `0xa71b66d`; see `docs/CONFIG.md` |
 
 ## What the client can do today
 
 - Start without the HTML launcher by setting `[client] mode = multiplayer`.
 - Apply a repeatable set of dvars and console commands at startup.
 - Point the client at an install directory and a mod folder through `[paths]`.
+- Point the client at a private master server through `[master] endpoint`.
+- Use an external Steam API library (SAPIE's) through `[steam] api`.
 - Keep working exactly as upstream when no config file exists.
 
 ## What is not proven

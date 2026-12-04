@@ -125,8 +125,11 @@ workspace "open-iw5"
 			warnings "Extra"
 			files {
 				"./tests/client_config_tests.cpp",
+				"./tests/master_endpoint_tests.cpp",
 				"./src/utils/client_config.cpp",
-				"./src/utils/client_config.hpp"
+				"./src/utils/client_config.hpp",
+				"./src/utils/master_endpoint.cpp",
+				"./src/utils/master_endpoint.hpp"
 			}
 			includedirs { "./src" }
 

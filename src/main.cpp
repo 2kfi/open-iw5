@@ -6,6 +6,9 @@
 #include "utils/string.hpp"
 #include "utils/flags.hpp"
 #include "utils/client_config.hpp"
+#include "utils/nt.hpp"
+
+#include "module/master_endpoint_override.hpp"
 
 //#define GENERATE_DIFFS
 
@@ -62,15 +65,23 @@ launcher::mode detect_mode_from_arguments(const client_config::data& config)
 	return launcher::mode::none;
 }
 
-FARPROC load_binary(const launcher::mode mode)
+FARPROC load_binary(const launcher::mode mode, const utils::nt::library& external_steam_api)
 {
 	loader loader(mode);
 	utils::nt::library self;
 
-	loader.set_import_resolver([self](const std::string& module, const std::string& function) -> FARPROC
+	loader.set_import_resolver([self, external_steam_api](const std::string& module, const std::string& function) -> FARPROC
 	{
 		if (module == "steam_api.dll")
 		{
+			// An external steam_api.dll (SAPIE's, for example) takes precedence over the built-in
+			// implementation, so the engine talks to that library instead.
+			if (external_steam_api)
+			{
+				const auto proc = external_steam_api.get_proc<FARPROC>(function);
+				if (proc) return proc;
+			}
+
 			return self.get_proc<FARPROC>(function);
 		}
 		else if (function == "ExitProcess")
@@ -125,6 +136,18 @@ int main()
 
 			const auto config = client_config::load_for_process();
 
+			// An external steam_api.dll, for example SAPIE's, is used instead of the built-in one.
+			utils::nt::library external_steam_api;
+			if (!config.steam_api_path.empty())
+			{
+				external_steam_api = utils::nt::library::load(config.steam_api_path);
+				if (!external_steam_api)
+				{
+					throw std::runtime_error(utils::string::va("Unable to load steam api '%s'",
+					                                           config.steam_api_path.c_str()));
+				}
+			}
+
 			// [paths] must reach the engine before it initializes the filesystem, so the host
 			// restarts itself once with +set instead of queueing those dvars later.
 			if (client_config::relaunch_for_paths(config)) return 0;
@@ -137,11 +160,14 @@ int main()
 				if (mode == launcher::mode::none) return 0;
 			}
 
-			entry_point = load_binary(mode);
+			entry_point = load_binary(mode, external_steam_api);
 			if (!entry_point)
 			{
 				throw std::runtime_error("Unable to load binary into memory");
 			}
+
+			// The engine is in memory now, so its master-server endpoint can be redirected.
+			master_endpoint_override::apply(config.master_endpoint);
 
 			game::initialize(mode);
 			if (!module_loader::post_load()) return 0;

@@ -190,6 +190,49 @@ int main()
 		CHECK(!client_config::valid_dvar_name("has-dash"));
 	}
 
+	// Master endpoint override.
+	{
+		const auto config = client_config::parse("[master]\nendpoint = 127.0.0.1:20810\n");
+		CHECK(config.master_endpoint == "127.0.0.1:20810");
+		CHECK(config.warnings.empty());
+
+		const auto host = client_config::parse("[master]\nendpoint = master.example.invalid:27960\n");
+		CHECK(host.master_endpoint == "master.example.invalid:27960");
+		CHECK(host.warnings.empty());
+
+		const auto invalid = client_config::parse(
+			"[master]\n"
+			"endpoint = 127.0.0.1\n"
+			"endpoint = 127.0.0.1:\n"
+			"endpoint = 127.0.0.1:0\n"
+			"endpoint = 127.0.0.1:70000\n"
+			"endpoint = :20810\n");
+		CHECK(invalid.master_endpoint.empty());
+		CHECK(invalid.warnings.size() == 5);
+
+		const auto cleared = client_config::parse("[master]\nendpoint =\n");
+		CHECK(cleared.master_endpoint.empty());
+		CHECK(cleared.warnings.empty());
+	}
+
+	// External steam api path.
+	{
+		const auto config = client_config::parse("[steam]\napi = sapie/steam_api.dll\n", "/srv/client");
+		CHECK(config.steam_api_path == "/srv/client/sapie/steam_api.dll");
+		CHECK(config.warnings.empty());
+
+		const auto absolute = client_config::parse("[steam]\napi = C:\\steam\\steam_api.dll\n");
+		CHECK(absolute.steam_api_path == "C:\\steam\\steam_api.dll");
+		CHECK(absolute.warnings.empty());
+
+		const auto invalid = client_config::parse("[steam]\napi = \"quoted\"\n");
+		CHECK(invalid.steam_api_path.empty());
+		CHECK(invalid.warnings.size() == 1);
+
+		const auto unknown = client_config::parse("[steam]\nnope = 1\n");
+		CHECK(unknown.warnings.size() == 1);
+	}
+
 	if (failures == 0)
 	{
 		std::cout << "client_config tests: all checks passed\n";

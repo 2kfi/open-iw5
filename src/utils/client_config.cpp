@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -148,6 +149,41 @@ namespace client_config
 			warn(config, line, "invalid mode '" + value + "' (expected ask, multiplayer or singleplayer)");
 			return mode::ask;
 		}
+
+		bool valid_hostname(const std::string& value)
+		{
+			if (value.empty() || value.size() > 255) return false;
+
+			return std::all_of(value.begin(), value.end(), [](const unsigned char c)
+			{
+				return std::isalnum(c) || c == '.' || c == '-' || c == '_';
+			});
+		}
+
+		// Accepts "host:port" where host is an IPv4 address or a hostname and port is 1..65535.
+		bool valid_endpoint(const std::string& value)
+		{
+			const auto separator = value.rfind(':');
+			if (separator == std::string::npos || separator == 0 || separator + 1 == value.size())
+			{
+				return false;
+			}
+
+			const auto host = value.substr(0, separator);
+			const auto port = value.substr(separator + 1);
+			if (!std::all_of(port.begin(), port.end(), [](const unsigned char c)
+			{
+				return std::isdigit(c);
+			}))
+			{
+				return false;
+			}
+
+			const auto number = std::strtoul(port.c_str(), nullptr, 10);
+			if (number < 1 || number > 65535) return false;
+
+			return valid_hostname(host);
+		}
 	}
 
 	const char* mode_name(const mode value)
@@ -225,6 +261,8 @@ namespace client_config
 			none,
 			client,
 			paths,
+			master,
+			steam,
 			dvars,
 			commands,
 			unknown,
@@ -262,6 +300,14 @@ namespace client_config
 				else if (current_name == "paths")
 				{
 					current = section::paths;
+				}
+				else if (current_name == "master")
+				{
+					current = section::master;
+				}
+				else if (current_name == "steam")
+				{
+					current = section::steam;
 				}
 				else if (current_name == "dvars")
 				{
@@ -355,6 +401,55 @@ namespace client_config
 				else
 				{
 					warn(config, number, "unknown [paths] key '" + key + "'");
+				}
+				continue;
+			}
+
+			if (current == section::master)
+			{
+				if (lower(key) == "endpoint")
+				{
+					if (value.empty())
+					{
+						config.master_endpoint.clear();
+					}
+					else if (!valid_endpoint(value))
+					{
+						warn(config, number, "invalid master endpoint '" + value
+							+ "' (expected host:port, for example 127.0.0.1:20810)");
+					}
+					else
+					{
+						config.master_endpoint = value;
+					}
+				}
+				else
+				{
+					warn(config, number, "unknown [master] key '" + key + "'");
+				}
+				continue;
+			}
+
+			if (current == section::steam)
+			{
+				if (lower(key) == "api")
+				{
+					if (value.empty())
+					{
+						config.steam_api_path.clear();
+					}
+					else if (trimmed.substr(separator + 1).find('"') != std::string::npos)
+					{
+						warn(config, number, "invalid steam api path: quote not allowed");
+					}
+					else
+					{
+						config.steam_api_path = resolve_basepath(value, directory);
+					}
+				}
+				else
+				{
+					warn(config, number, "unknown [steam] key '" + key + "'");
 				}
 				continue;
 			}
