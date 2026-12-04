@@ -11,10 +11,10 @@ Build: GitHub Actions on `2kfi/open-iw5` (`.github/workflows/build.yml`), artifa
 The build also runs `open-iw5-config-tests.exe`, so the parser is checked before the binary is
 handed over.
 
-Latest green build: `https://github.com/2kfi/open-iw5/actions/runs/47289946423` — the artifact
+Latest green build: `https://github.com/2kfi/open-iw5/actions/runs/47297341150` — the artifact
 holds a 32-bit `open-iw5.exe` (image base `0x400000`, sections `.payload`, `.fptable`, `.cld`,
 `.clr`, `.main`, `.rsrc`) with SHA-256
-`d98dfc004762e21779b9bf653242029efda88f0d2f8e1e7f3ed2436dcb73cad2`.
+`18a5db593d7c8522214e3ae45907291977bcf2562b59d2026560c8e059d047f3`.
 
 ### G1.1 — the client starts
 
