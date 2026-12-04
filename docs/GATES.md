@@ -101,10 +101,32 @@ Expected: the search path contains the install folder and the campaign maps load
 
 ### G2.2 — Special Ops co-op runs
 
-1. With the DLC content present, start a `so_survival` session (`specialops` dvar and the
-   `maps/_specialops` content).
+1. Put the Special Ops content where the client can reach it. The client has **no** DLC zone
+   machinery (the dedicated server has `zone\dlc\` + `.sdm` manifests, the client does not), so the
+   content has to sit in the normal file-system tree under `fs_basepath`/`fs_game`.
+2. Select the gametype:
 
-Expected: the Special Ops gametype is selectable and a co-op session can be hosted and joined.
+   ```ini
+   [client]
+   mode = singleplayer
+   gametype = so_survival
+   ```
+
+   The value is forwarded as `+set g_gametype "so_survival"` before the engine loads a map.
+3. Start a session and check the console for the gametype.
+
+Expected: the Special Ops gametype is selectable and a co-op session can be hosted. The engine
+contains the `so_survival` asset roots (`maps/_so_survival*`) and the per-map precache sets, so the
+missing pieces are data files, not engine code.
+
+### G2.3 — LAN in singleplayer
+
+The SP build has the developer console (shift+tilde) but **no** `connect` command: the only
+`connect` literal in the client is the Winsock symbol. Until the host adds a command for it, LAN
+play in SP has to go through the Steam/party path (`CL_CoOpSendConnectRequest`) with
+`[steam] api` pointing at SAPIE.
+
+LAN-relevant dvars that do exist: `net_port`, `net_ip`, `sv_maxclients`, `sv_allowClientConsole`.
 
 Expected result of GATE 2: a standalone singleplayer client with the campaign and Special Ops
 co-op, without the launcher.
