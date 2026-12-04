@@ -155,7 +155,7 @@ namespace client_config
 			error = "The configuration has errors:";
 			for (const auto& warning : updated.warnings)
 			{
-				error += "\\nLine " + std::to_string(warning.line) + ": " + warning.message;
+				error += "\nLine " + std::to_string(warning.line) + ": " + warning.message;
 			}
 			return false;
 		}
