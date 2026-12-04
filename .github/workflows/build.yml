@@ -35,7 +35,7 @@ jobs:
         run: tools\premake5 vs2022
 
       - name: Set up problem matching
-        uses: ammaraskar/msvc-problem-matcher@v2
+        uses: ammaraskar/msvc-problem-matcher@master
 
       - name: Build the client
         run: msbuild /m /v:minimal /p:Configuration=Release /p:Platform=Win32 build/open-iw5.sln
