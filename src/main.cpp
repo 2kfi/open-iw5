@@ -41,7 +41,7 @@ void verify_tls()
 	}
 }
 
-launcher::mode detect_mode_from_arguments(const client_config::data& config)
+launcher::mode detect_mode_from_arguments()
 {
 	if (utils::flags::has_flag("multiplayer"))
 	{
@@ -53,16 +53,7 @@ launcher::mode detect_mode_from_arguments(const client_config::data& config)
 		return launcher::mode::singleplayer;
 	}
 
-	if (config.launch_mode == client_config::mode::multiplayer)
-	{
-		return launcher::mode::multiplayer;
-	}
-
-	if (config.launch_mode == client_config::mode::singleplayer)
-	{
-		return launcher::mode::singleplayer;
-	}
-
+	// The HTML launcher must remain available so its Settings tab can edit startup values.
 	return launcher::mode::none;
 }
 
@@ -135,9 +126,24 @@ int main()
 			verify_tls();
 			if (!module_loader::post_start()) return 0;
 
-			const auto config = client_config::load_for_process();
+			auto config = client_config::load_for_process();
 
-			// An external steam_api.dll, for example SAPIE's, is used instead of the built-in one.
+			auto mode = detect_mode_from_arguments();
+			if (mode == launcher::mode::none)
+			{
+				// Show the HTML launcher before forwarding startup-only values so edits made in
+				// its Settings tab are the values that reach the engine's filesystem init.
+				launcher launcher(config);
+				mode = launcher.run();
+				if (mode == launcher::mode::none) return 0;
+			}
+
+			// The engine reads filesystem paths before the command buffer is drained. Forward
+			// the just-saved settings and the selected mode together in one guarded restart.
+			const auto mode_flag = mode == launcher::mode::singleplayer ? "-singleplayer" : "-multiplayer";
+			if (client_config::relaunch_for_startup(config, mode_flag)) return 0;
+
+			// Load an optional external Steam API only after launcher edits have been saved.
 			utils::nt::library external_steam_api;
 			if (!config.steam_api_path.empty())
 			{
@@ -147,19 +153,6 @@ int main()
 					throw std::runtime_error(utils::string::va("Unable to load steam api '%s'",
 					                                           config.steam_api_path.c_str()));
 				}
-			}
-
-			// [paths] must reach the engine before it initializes the filesystem, and the
-			// gametype before it loads a map, so the host restarts itself once with +set
-			// instead of queueing those values later.
-			if (client_config::relaunch_for_startup(config)) return 0;
-
-			auto mode = detect_mode_from_arguments(config);
-			if (mode == launcher::mode::none)
-			{
-				const launcher launcher;
-				mode = launcher.run();
-				if (mode == launcher::mode::none) return 0;
 			}
 
 			entry_point = load_binary(mode, external_steam_api);
