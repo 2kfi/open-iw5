@@ -1,5 +1,7 @@
 #include "client_config.hpp"
 
+#include <cstddef>
+
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
@@ -611,5 +613,33 @@ namespace client_config
 		config.loaded = true;
 		config.source = path;
 		return config;
+	}
+
+	std::string quote_argument(const std::string& value)
+	{
+		std::string result = "\"";
+		std::size_t backslashes = 0;
+		for (const auto c : value)
+		{
+			if (c == '\\')
+			{
+				++backslashes;
+				result.push_back(c);
+			}
+			else if (c == '"')
+			{
+				result.append(backslashes, '\\');
+				result += "\\\"";
+				backslashes = 0;
+			}
+			else
+			{
+				backslashes = 0;
+				result.push_back(c);
+			}
+		}
+		result.append(backslashes, '\\');
+		result += '"';
+		return result;
 	}
 }

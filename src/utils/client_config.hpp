@@ -73,6 +73,10 @@ namespace client_config
 	[[nodiscard]] const char* mode_name(mode value);
 	[[nodiscard]] bool valid_dvar_name(const std::string& name);
 
+	// Quotes one engine command-line argument following CommandLineToArgvW rules.
+	// Exposed for testing.
+	[[nodiscard]] std::string quote_argument(const std::string& value);
+
 #ifdef _WIN32
 	// Path next to the client executable, or overridden with -config=<path> / -config <path>.
 	[[nodiscard]] std::string default_path();

@@ -17,38 +17,6 @@ namespace client_config
 	{
 		constexpr auto PATHS_FORWARDED_ENV = "IW5_CLIENT_PATHS_FORWARDED";
 
-		// Quotes one engine command-line argument following the rules used by
-		// CommandLineToArgvW: backslashes are only special when they precede a
-		// quote, and any run of backslashes immediately before the closing quote
-		// must be doubled so the quote is not escaped.
-		std::string quote_argument(const std::string& value)
-		{
-			std::string result = "\"";
-			std::size_t backslashes = 0;
-			for (const auto c : value)
-			{
-				if (c == '\\')
-				{
-					++backslashes;
-					result.push_back(c);
-				}
-				else if (c == '"')
-				{
-					result.append(backslashes, '\\');
-					result += "\\\"";
-					backslashes = 0;
-				}
-				else
-				{
-					backslashes = 0;
-					result.push_back(c);
-				}
-			}
-			result.append(backslashes, '\\');
-			result += '"';
-			return result;
-		}
-
 		std::string build_startup_arguments(const data& config)
 		{
 			std::string arguments;

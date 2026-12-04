@@ -275,6 +275,16 @@ int run_client_config_tests()
 		CHECK(unknown.warnings.size() == 1);
 	}
 
+	// Command-line quoting follows CommandLineToArgvW rules.
+	{
+		CHECK(client_config::quote_argument("") == "\"\"");
+		CHECK(client_config::quote_argument("simple") == "\"simple\"");
+		CHECK(client_config::quote_argument("C:\\MW3") == "\"C:\\MW3\"");
+		CHECK(client_config::quote_argument("C:\\MW3\\") == "\"C:\\MW3\\\\\"");
+		CHECK(client_config::quote_argument("a\"b") == "\"a\\\"b\"");
+		CHECK(client_config::quote_argument("a\\\"b") == "\"a\\\\\\\"b\"");
+	}
+
 	if (failures == 0)
 	{
 		std::cout << "client_config tests: all checks passed\n";
