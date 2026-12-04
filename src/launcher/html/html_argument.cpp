@@ -60,8 +60,7 @@ void html_argument::set_string(const std::string& value) const
 {
 	if (!this->value_) return;
 
-	VariantClear(this->value_);
-	this->value_->vt = VT_EMPTY;
+	VariantInit(this->value_);
 
 	const auto required = value.empty()
 		? 0
