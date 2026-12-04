@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <string>
 
@@ -136,7 +137,7 @@ int run_client_config_tests()
 			"basepath = game\n"
 			"game = mods/mp_example\n",
 			"/srv/mw3");
-		CHECK(config.paths.basepath == "/srv/mw3/game");
+		CHECK(std::filesystem::path(config.paths.basepath) == std::filesystem::path("/srv/mw3/game"));
 		CHECK(config.paths.game == "mods/mp_example");
 	}
 
@@ -218,7 +219,8 @@ int run_client_config_tests()
 	// External steam api path.
 	{
 		const auto config = client_config::parse("[steam]\napi = sapie/steam_api.dll\n", "/srv/client");
-		CHECK(config.steam_api_path == "/srv/client/sapie/steam_api.dll");
+		CHECK(std::filesystem::path(config.steam_api_path)
+		      == std::filesystem::path("/srv/client/sapie/steam_api.dll"));
 		CHECK(config.warnings.empty());
 
 		const auto absolute = client_config::parse("[steam]\napi = C:\\steam\\steam_api.dll\n");
