@@ -263,10 +263,20 @@ bool html_frame::load_html(const std::string& html) const
 	VARIANT* variant = nullptr;
 	if (FAILED(SafeArrayAccessData(safe_array, reinterpret_cast<void**>(&variant))) || !variant) return false;
 
-	std::wstring wide_html(html.begin(), html.end());
+	const auto html_length = static_cast<int>(html.size());
+	const auto wide_length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, html.data(), html_length,
+	                                             nullptr, 0);
+	if (wide_length <= 0) return false;
+
+	std::wstring wide_html(static_cast<std::size_t>(wide_length), L'\0');
+	if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, html.data(), html_length,
+	                        wide_html.data(), wide_length) <= 0)
+	{
+		return false;
+	}
 
 	variant->vt = VT_BSTR;
-	variant->bstrVal = SysAllocString(wide_html.data());
+	variant->bstrVal = SysAllocStringLen(wide_html.data(), static_cast<UINT>(wide_html.size()));
 	if (!variant->bstrVal) return false;
 
 	document->write(safe_array);
