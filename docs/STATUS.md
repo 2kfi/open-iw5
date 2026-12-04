@@ -15,6 +15,7 @@ been observed in a running game.
 | Section/key validation, comments, quoting, duplicates, escaping | done | CONFIRMED — unit tests |
 | `[paths]` parsing and validation (basepath, game, aliases) | done | CONFIRMED — unit tests |
 | `[client] mode` parsing (`ask`/`multiplayer`/`singleplayer`, `mp`/`sp`) | done | CONFIRMED — unit tests |
+| `[client] gametype` parsing and startup forwarding (`+set g_gametype`) | implemented | CONFIRMED that `g_gametype` is the client gametype selector (code xrefs in the supplied `iw5-mod.exe`); in-game effect UNKNOWN |
 | `[master] endpoint` parsing and validation | done | CONFIRMED — unit tests |
 | `[steam] api` path parsing | done | CONFIRMED — unit tests |
 | Master endpoint override (patch the engine's endpoint builder) | implemented | CONFIRMED against the supplied `iw5-mod.exe` — the scanner finds the builder and the patch resolves to the configured address; in-game effect UNKNOWN |
@@ -29,6 +30,7 @@ been observed in a running game.
 ## What the client can do today
 
 - Start without the HTML launcher by setting `[client] mode = multiplayer`.
+- Start in a specific gametype (`so_survival`, `campaign`, ...) with `[client] gametype`.
 - Apply a repeatable set of dvars and console commands at startup.
 - Point the client at an install directory and a mod folder through `[paths]`.
 - Point the client at a private master server through `[master] endpoint`.

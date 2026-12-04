@@ -105,6 +105,22 @@ handler rather than by touching `dvar_t` pointers early.
 This ordering has **not** been verified in a running game either. Treat dvar/command application as
 unverified until it is exercised on Windows.
 
+## Gametype
+
+```ini
+[client]
+gametype = so_survival
+```
+
+The client selects the gametype with the `g_gametype` string dvar — the engine reads it when it
+loads a map, and the server side uses `gametype` instead. The value is forwarded as
+`+set g_gametype "..."` in the same startup pass as `[paths]`, because it has to be in place before
+the first map is loaded.
+
+Names that exist in the engine's gametype pool include `so_survival` (Special Ops co-op),
+`specialops` and `campaign`. The name is only checked for shape here; the engine reports an
+unknown gametype itself.
+
 ## Master-server endpoint
 
 ```ini

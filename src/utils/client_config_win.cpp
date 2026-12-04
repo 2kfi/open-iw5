@@ -42,16 +42,20 @@ namespace client_config
 			return result;
 		}
 
-		std::string build_path_arguments(const path_config& paths)
+		std::string build_startup_arguments(const data& config)
 		{
 			std::string arguments;
-			if (!paths.basepath.empty())
+			if (!config.paths.basepath.empty())
 			{
-				arguments += " +set fs_basepath " + quote_argument(paths.basepath);
+				arguments += " +set fs_basepath " + quote_argument(config.paths.basepath);
 			}
-			if (!paths.game.empty())
+			if (!config.paths.game.empty())
 			{
-				arguments += " +set fs_game " + quote_argument(paths.game);
+				arguments += " +set fs_game " + quote_argument(config.paths.game);
+			}
+			if (!config.gametype.empty())
+			{
+				arguments += " +set g_gametype " + quote_argument(config.gametype);
 			}
 			return arguments;
 		}
@@ -137,16 +141,16 @@ namespace client_config
 		return config;
 	}
 
-	bool relaunch_for_paths(const data& config)
+	bool relaunch_for_startup(const data& config)
 	{
-		if (config.paths.empty() || paths_already_forwarded())
+		if ((config.paths.empty() && config.gametype.empty()) || paths_already_forwarded())
 		{
 			return false;
 		}
 
 		const utils::nt::library self;
 		std::string command_line = GetCommandLineA();
-		command_line += build_path_arguments(config.paths);
+		command_line += build_startup_arguments(config);
 
 		// Mark the child so it does not restart again. Set in this process and inherited.
 		SetEnvironmentVariableA(PATHS_FORWARDED_ENV, "1");

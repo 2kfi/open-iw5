@@ -160,6 +160,17 @@ namespace client_config
 			});
 		}
 
+		// Gametype names are plain identifiers, for example "so_survival" or "campaign".
+		bool valid_gametype(const std::string& value)
+		{
+			if (value.empty() || value.size() > 64) return false;
+
+			return std::all_of(value.begin(), value.end(), [](const unsigned char c)
+			{
+				return std::isalnum(c) || c == '_';
+			});
+		}
+
 		// Accepts "host:port" where host is an IPv4 address or a hostname and port is 1..65535.
 		bool valid_endpoint(const std::string& value)
 		{
@@ -360,6 +371,22 @@ namespace client_config
 				if (lower(key) == "mode")
 				{
 					config.launch_mode = parse_mode(value, number, config);
+				}
+				else if (lower(key) == "gametype")
+				{
+					if (value.empty())
+					{
+						config.gametype.clear();
+					}
+					else if (!valid_gametype(value))
+					{
+						warn(config, number, "invalid gametype '" + value
+							+ "' (expected a name such as so_survival or campaign)");
+					}
+					else
+					{
+						config.gametype = value;
+					}
 				}
 				else
 				{

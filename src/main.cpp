@@ -149,9 +149,10 @@ int main()
 				}
 			}
 
-			// [paths] must reach the engine before it initializes the filesystem, so the host
-			// restarts itself once with +set instead of queueing those dvars later.
-			if (client_config::relaunch_for_paths(config)) return 0;
+			// [paths] must reach the engine before it initializes the filesystem, and the
+			// gametype before it loads a map, so the host restarts itself once with +set
+			// instead of queueing those values later.
+			if (client_config::relaunch_for_startup(config)) return 0;
 
 			auto mode = detect_mode_from_arguments(config);
 			if (mode == launcher::mode::none)

@@ -35,11 +35,13 @@ namespace client_config
 
 		[[nodiscard]] bool empty() const;
 	};
-
 	struct data
 	{
 		mode launch_mode{mode::ask};
 		path_config paths{};
+		// Gametype the client starts with, for example "so_survival" or "campaign". The engine
+		// reads the "g_gametype" dvar when it loads a map, so this is a startup setting.
+		std::string gametype{};
 		std::vector<std::pair<std::string, std::string>> dvars{};
 		std::vector<std::string> commands{};
 		// Master-server endpoint override as "host:port". Empty means the engine's own baked
@@ -74,9 +76,10 @@ namespace client_config
 	// Queues dvar and command lines into the engine command buffer.
 	void apply(const data& config);
 
-	// When [paths] is set, restarts the host once with `+set fs_basepath/fs_game`, because the
-	// engine parses those before filesystem init. Returns true if a child was started; the caller
+	// When [paths] or a gametype is set, restarts the host once with `+set fs_basepath/fs_game`
+	// and `+set g_gametype`, because the engine parses those before the filesystem is initialized
+	// and before the command buffer is drained. Returns true if a child was started; the caller
 	// must then exit. Returns false when there is nothing to forward or the child already has it.
-	bool relaunch_for_paths(const data& config);
+	bool relaunch_for_startup(const data& config);
 #endif
 }

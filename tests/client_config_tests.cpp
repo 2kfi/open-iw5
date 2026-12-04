@@ -191,6 +191,23 @@ int run_client_config_tests()
 		CHECK(!client_config::valid_dvar_name("has-dash"));
 	}
 
+	// Gametype.
+	{
+		const auto config = client_config::parse("[client]\ngametype = so_survival\n");
+		CHECK(config.gametype == "so_survival");
+		CHECK(config.warnings.empty());
+
+		const auto campaign = client_config::parse("[client]\ngametype = campaign\n");
+		CHECK(campaign.gametype == "campaign");
+
+		const auto invalid = client_config::parse(
+			"[client]\n"
+			"gametype = so survival\n"
+			"gametype = \n");
+		CHECK(invalid.gametype.empty());
+		CHECK(invalid.warnings.size() == 1);
+	}
+
 	// Master endpoint override.
 	{
 		const auto config = client_config::parse("[master]\nendpoint = 127.0.0.1:20810\n");
