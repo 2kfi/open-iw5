@@ -5,18 +5,20 @@ labelled **CONFIRMED** (static evidence in the supplied binaries) or **UNKNOWN**
 test). The evidence is recorded in
 [2kfi/iw5-toolkit](https://github.com/2kfi/iw5-toolkit) → `iw5c/docs/reverse-engineering/IW5_MOD.md`.
 
-## Startup handoff issue found during runtime investigation
+## HTML launcher configuration and Singleplayer startup
 
-The tester's config uses `mode = ask` with a non-empty `[paths] basepath`. open-iw5 restarts
-itself once to forward `+set fs_basepath` before the game filesystem initializes. When the user then
-chooses Singleplayer in the HTML launcher, the previous launcher handoff started a new process
-with only the executable path and mode flag. It dropped the forwarded filesystem path, so the SP
-engine could start without the install directory and stall while looking for game data.
+The HTML launcher's Settings tab is the intended UI for the client-specific startup configuration.
+It stores the launch preference, `fs_basepath`, `fs_game`, gametype, optional connect target,
+master endpoint, optional Steam API path, and advanced dvar/command overrides in the selected
+`iw5-client.ini`.
 
-The launcher now preserves the original process command line, including forwarded `+set` values
-and an explicit `-config` path, before appending `-singleplayer` or `-multiplayer`. This is a
-source-level fix; a Windows runtime retest is still needed. Use the same `mode = ask` config and
-select Singleplayer to exercise the previously broken path.
+The launcher now opens before startup path forwarding. After the user saves settings and chooses
+Singleplayer, open-iw5 restarts once with the configured filesystem/gametype values and the
+`-singleplayer` flag. The child process skips the forwarding restart and loads the SP engine.
+
+This corrects the startup/configuration flow, but **does not establish the cause of the tester's
+original “Not Responding” result**. That still needs a Windows runtime retest with the same game
+directory. If it still stalls, capture `console_sp.log` and verify the in-game `path` output.
 
 ## What is in the engine
 
