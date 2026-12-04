@@ -32,9 +32,10 @@ result. Its downloadable artifact is named `open-iw5-client-win32`.
 | `[master] endpoint` parsing and patch scanner | done | CONFIRMED — portable scanner tests against the supplied binary; in-game server listing UNKNOWN |
 | `[steam] api` path parsing | done | CONFIRMED — portable test suite; external DLL loading UNKNOWN at runtime |
 | Steam master-server DP protocol encoder/parser | done | CONFIRMED — portable protocol tests; live game interaction UNKNOWN |
-| Mode precedence and config discovery | implemented | Multiplayer launch observed; custom-path Singleplayer needs retest |
-| `[paths]` startup forwarding and one guarded restart | implemented | Original process restart forwards paths; launcher handoff fix is in this PR and needs runtime retest |
-| HTML launcher mode handoff | fixed in this PR | Previously discarded startup arguments when spawning the selected game mode |
+| Mode selection | implemented | Explicit CLI flags bypass UI; otherwise HTML launcher opens and its saved mode controls the Home launch choices |
+| HTML launcher Settings tab | implemented in this PR | Edits and validates launch mode, paths, gametype, connect target, master endpoint, optional Steam API, dvars and commands; writes the selected INI |
+| Launcher settings persistence | implemented in this PR | Settings callback parses with the normal INI parser before saving; selected launch mode and bootstrap values are used for startup |
+| `[paths]` / gametype startup forwarding | implemented | After the user selects a mode, one guarded restart forwards filesystem/gametype values plus that mode flag |
 | `[dvars]` / `[commands]` application | implemented | Windows code compiles; execution timing UNKNOWN |
 
 ## Tester runtime report (2026-12-04)
@@ -53,14 +54,16 @@ The following results were reported by a tester using the supplied `iw5-client.i
 
 ### Investigation findings
 
-The uploaded config selects `[client] mode = ask` and sets a non-empty `[paths] basepath`.
-That combination makes open-iw5 restart itself once to pass `+set fs_basepath` before the engine
-initializes its filesystem. The HTML launcher's old mode-selection handler then started a new
-process using only the executable path and `-singleplayer` / `-multiplayer`. This discarded the
-forwarded filesystem arguments (and any explicit `-config` argument). As a result, selecting
-Singleplayer from the launcher could start without the configured MW3 install path. This PR fixes
-the launcher handoff by retaining the original command line and appending the selected mode.
-Retest is still required to confirm the fix in the Windows runtime.
+Source inspection corrected an earlier hypothesis: selecting Singleplayer from the HTML Home screen
+returns the selected mode to the same process; it does not spawn a second process through the
+Steam-URL launch hook. The earlier theory that this mode selection itself discarded forwarded
+arguments was incorrect.
+
+This PR changes the order deliberately: the HTML launcher opens before startup-only path forwarding,
+its Settings tab saves the complete validated configuration, and the selected mode is then added
+to the single guarded restart that forwards `fs_basepath`, `fs_game`, and `g_gametype`. This is
+designed to make Settings edits effective before the engine initializes its filesystem. The change
+still needs a Windows runtime test.
 
 The toolkit's network map separates master discovery (DP/UDP), Demonware backend services,
 Steam's in-process API boundary, and gameplay transport (UDP between client and game server/peers).
@@ -72,12 +75,12 @@ network latency; the cause remains UNKNOWN pending logs and repeatable measureme
 
 The remaining gap is runtime validation, not the basic Windows build:
 
-1. Retest Singleplayer with the same `mode = ask` + custom `basepath` config and confirm the
-   engine's `path` output contains the configured game install directory.
-2. Retest Multiplayer and determine whether the reported drops are frame-time hitches or network
-   latency; capture `console_mp.log` plus an in-game FPS/ping observation.
-3. Verify `-multiplayer` and `[client] mode` startup selection and `[paths]` output.
-4. Verify dvar/command timing, gametype startup, server connection, and master endpoint override.
+1. Use the HTML launcher's Settings tab to set the same custom game path and `mode = ask`, save,
+   then choose Singleplayer. Verify the engine's `path` output contains the selected install folder.
+2. Repeat with Multiplayer and verify the saved master endpoint is used.
+3. Determine whether the reported MP drops are frame-time hitches or network latency; capture
+   `console_mp.log` plus an in-game FPS/ping observation.
+4. If SP still stalls, capture `console_sp.log`; the root cause remains UNKNOWN.
 5. Test SAPIE separately when it is in scope; it was not part of this run.
 6. Update the feature table only with observed results; do not promote inferred behavior to
    confirmed based on compilation alone.
