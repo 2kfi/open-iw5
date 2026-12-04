@@ -264,12 +264,12 @@ bool html_frame::load_html(const std::string& html) const
 	if (FAILED(SafeArrayAccessData(safe_array, reinterpret_cast<void**>(&variant))) || !variant) return false;
 
 	const auto html_length = static_cast<int>(html.size());
-	const auto wide_length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, html.data(), html_length,
+	const auto wide_length = MultiByteToWideChar(CP_ACP, 0, html.data(), html_length,
 	                                             nullptr, 0);
 	if (wide_length <= 0) return false;
 
 	std::wstring wide_html(static_cast<std::size_t>(wide_length), L'\0');
-	if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, html.data(), html_length,
+	if (MultiByteToWideChar(CP_ACP, 0, html.data(), html_length,
 	                        wide_html.data(), wide_length) <= 0)
 	{
 		return false;
