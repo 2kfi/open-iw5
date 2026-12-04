@@ -5,6 +5,19 @@ labelled **CONFIRMED** (static evidence in the supplied binaries) or **UNKNOWN**
 test). The evidence is recorded in
 [2kfi/iw5-toolkit](https://github.com/2kfi/iw5-toolkit) → `iw5c/docs/reverse-engineering/IW5_MOD.md`.
 
+## Startup handoff issue found during runtime investigation
+
+The tester's config uses `mode = ask` with a non-empty `[paths] basepath`. open-iw5 restarts
+itself once to forward `+set fs_basepath` before the game filesystem initializes. When the user then
+chooses Singleplayer in the HTML launcher, the previous launcher handoff started a new process
+with only the executable path and mode flag. It dropped the forwarded filesystem path, so the SP
+engine could start without the install directory and stall while looking for game data.
+
+The launcher now preserves the original process command line, including forwarded `+set` values
+and an explicit `-config` path, before appending `-singleplayer` or `-multiplayer`. This is a
+source-level fix; a Windows runtime retest is still needed. Use the same `mode = ask` config and
+select Singleplayer to exercise the previously broken path.
+
 ## What is in the engine
 
 **CONFIRMED** — the client engine image contains the Special Ops code and asset roots:
