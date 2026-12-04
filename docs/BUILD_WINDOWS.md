@@ -1,5 +1,13 @@
 # Windows build runbook
 
+The quickest route is the GitHub Actions workflow: push a branch to `2kfi/open-iw5` and download the
+`open-iw5-client-win32` artifact. It builds the client with MSVC, builds and runs
+`open-iw5-config-tests.exe`, and packages the binary with the sample configuration and the
+documentation. The first green run is
+`https://github.com/2kfi/open-iw5/actions/runs/47289946423`.
+
+For a local build, see below.
+
 The client is a 32-bit Windows program built with MSVC. This runbook is written from the checked-in
 `premake5.lua`, `generate.bat` and loader sources. **None of it was executed in this workspace**:
 there is no Windows runtime, no MSVC and no Wine here, so treat every step as unverified until you
