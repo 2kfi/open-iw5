@@ -111,7 +111,14 @@ namespace client_config
 		const auto explicit_path = flag_value("config");
 		const auto path = explicit_path.empty() ? default_path() : explicit_path;
 
+		const utils::nt::library self;
 		auto config = load(path);
+		// Default the game's filesystem root to the folder the client runs from when
+		// the user did not configure one, so the engine can find its data files.
+		if (config.paths.basepath.empty())
+		{
+			config.paths.basepath = self.get_folder();
+		}
 		config.source = path;
 		if (!config.loaded && !explicit_path.empty())
 		{
