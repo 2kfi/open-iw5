@@ -81,7 +81,7 @@ workspace "open-iw5"
 	filter  {}
 
 	project "open-iw5"
-		kind "ConsoleApp"
+		kind "WindowedApp"
 		language "C++"
 
 		-- The shared header is force included instead of used as a precompiled header, so that

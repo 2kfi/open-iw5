@@ -81,6 +81,8 @@ build
 *.tmp
 *.tmp_proj
 *.log
+*.CSV
+*.PML
 *.vspscc
 *.vssscc
 .builds

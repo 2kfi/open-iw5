@@ -17,12 +17,29 @@ namespace client_config
 	{
 		constexpr auto PATHS_FORWARDED_ENV = "IW5_CLIENT_PATHS_FORWARDED";
 
+		std::string short_path(const std::string& value)
+		{
+			if (value.empty())
+			{
+				return value;
+			}
+
+			char buffer[MAX_PATH]{};
+			const auto length = GetShortPathNameA(value.c_str(), buffer, MAX_PATH);
+			if (length == 0 || length >= MAX_PATH)
+			{
+				return value;
+			}
+
+			return std::string(buffer, length);
+		}
+
 		std::string build_startup_arguments(const data& config)
 		{
 			std::string arguments;
 			if (!config.paths.basepath.empty())
 			{
-				arguments += " +set fs_basepath " + quote_argument(config.paths.basepath);
+				arguments += " +set fs_basepath " + quote_argument(short_path(config.paths.basepath));
 			}
 			if (!config.paths.game.empty())
 			{
@@ -209,12 +226,17 @@ namespace client_config
 
 	bool relaunch_for_startup(const data& config, const std::string& mode_flag)
 	{
-		if ((config.paths.empty() && config.gametype.empty()) || paths_already_forwarded())
+		const utils::nt::library self;
+
+		// Forwarding is only needed for values the engine cannot derive on its own. When the
+		// basepath is the client's own folder (the default) and there is no game/gametype, the
+		// engine already starts in that directory, so relaunching only risks a crash.
+		const bool has_extra_paths = !config.paths.game.empty() || !config.gametype.empty() ||
+			(!config.paths.basepath.empty() && config.paths.basepath != self.get_folder());
+		if (!has_extra_paths || paths_already_forwarded())
 		{
 			return false;
 		}
-
-		const utils::nt::library self;
 		std::string command_line = GetCommandLineA();
 		command_line += build_startup_arguments(config);
 		if (!mode_flag.empty())
