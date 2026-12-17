@@ -272,7 +272,7 @@ namespace client_config
 
 		const auto normalize = [](std::string value)
 		{
-			std::replace(value.begin(), value.end(), '\\\\', '/');
+			std::replace(value.begin(), value.end(), '\\', '/');
 			value = std::filesystem::path(value).lexically_normal().generic_string();
 
 			// A trailing separator does not change the directory being named.
