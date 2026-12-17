@@ -77,8 +77,12 @@ The engine reads both values while it initialises its filesystem, which happens 
 loaded the engine image but before the command buffer used by `[dvars]` is drained. Queuing
 `seta fs_game` at that point is too late for mod mounting.
 
-When `[paths]` is non-empty the client therefore starts itself one more time with the original
-command line plus:
+When the configured game root differs from the directory containing `open-iw5.exe`, or
+when `fs_game` / `g_gametype` needs forwarding, the client therefore starts itself one more time
+with the original command line plus. Game-root comparison normalizes path separators and uses
+Windows case-insensitive path semantics, so spelling the executable's own directory with a different
+separator or letter casing does not cause an unnecessary restart.
+
 
 ```
 +set fs_basepath "<basepath>" +set fs_game "<game>"
