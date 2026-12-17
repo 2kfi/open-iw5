@@ -141,6 +141,24 @@ int run_client_config_tests()
 		CHECK(config.paths.game == "mods/mp_example");
 	}
 
+	// Relative command-line config paths are anchored to the executable directory.
+#ifdef _WIN32
+	{
+		const auto resolved = client_config::resolve_config_path("config\\custom.ini", "D:\\Games\\MW3");
+		CHECK(std::filesystem::path(resolved)
+		      == (std::filesystem::path("D:\\Games\\MW3") / "config\\custom.ini").lexically_normal());
+		const auto absolute = client_config::resolve_config_path("E:\\settings\\client.ini", "D:\\Games\\MW3");
+		CHECK(std::filesystem::path(absolute) == std::filesystem::path("E:\\settings\\client.ini"));
+	}
+#else
+	{
+		const auto resolved = client_config::resolve_config_path("config/custom.ini", "/srv/mw3");
+		CHECK(std::filesystem::path(resolved) == std::filesystem::path("/srv/mw3/config/custom.ini"));
+		const auto absolute = client_config::resolve_config_path("/etc/open-iw5/client.ini", "/srv/mw3");
+		CHECK(std::filesystem::path(absolute) == std::filesystem::path("/etc/open-iw5/client.ini"));
+	}
+#endif
+
 	// Absolute basepaths are kept, aliases and quoted values are accepted.
 	{
 		const auto config = client_config::parse(

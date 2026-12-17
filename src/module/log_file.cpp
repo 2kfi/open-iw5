@@ -39,10 +39,17 @@ void log_file::com_open_log_file()
 
 void log_file::com_log_print_message(const std::string& msg)
 {
-	char print_buffer[0x40]{};
+	// The console critical section belongs to the engine and is not safe to enter
+	// until filesystem initialization has completed.
+	if (!game::native::FS_Initialized())
+	{
+		return;
+	}
 
+	char print_buffer[0x40]{};
 	game::engine::scoped_critical_section crit_sect_lock(game::native::CRITSECT_CONSOLE, game::native::SCOPED_CRITSECT_NORMAL);
 
+	// Re-check after taking the lock in case shutdown began between the first check and lock.
 	if (!game::native::FS_Initialized())
 	{
 		return;

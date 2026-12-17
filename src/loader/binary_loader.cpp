@@ -6,6 +6,7 @@
 #include <utils/compression.hpp>
 
 #include <cstring>
+#include <filesystem>
 
 #include "binary_loader.hpp"
 #include "utils/startup_diagnostics.hpp"
@@ -43,10 +44,20 @@ namespace binary_loader
 	std::string load_base(const bool verify = true)
 	{
 		startup_diagnostics::set_stage("binary_read_base_executable");
-		std::string data;
-		if (!utils::io::read_file("iw5mp_server.exe", &data))
+		const utils::nt::library self;
+		const auto executable_directory = self.get_folder();
+		if (executable_directory.empty())
 		{
-			throw std::runtime_error("Unable to load iw5mp_server.exe");
+			throw std::runtime_error("Unable to determine the executable directory.");
+		}
+
+		const auto base_executable_path = (std::filesystem::path{executable_directory} / "iw5mp_server.exe").string();
+		startup_diagnostics::write(utils::string::va("Base executable path: %s", base_executable_path.c_str()));
+
+		std::string data;
+		if (!utils::io::read_file(base_executable_path, &data))
+		{
+			throw std::runtime_error("Unable to load base executable: " + base_executable_path);
 		}
 
 		const auto actual_hash = utils::cryptography::sha256::compute(data, true);

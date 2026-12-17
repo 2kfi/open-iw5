@@ -123,6 +123,22 @@ int main()
 
 		try
 		{
+			startup_diagnostics::set_stage("set_startup_directory");
+			const utils::nt::library self;
+			const auto executable_directory = self.get_folder();
+			if (executable_directory.empty())
+			{
+				throw std::runtime_error("Unable to determine the executable directory.");
+			}
+			if (!SetCurrentDirectoryA(executable_directory.c_str()))
+			{
+				const auto error_code = GetLastError();
+				throw std::runtime_error("Unable to set the working directory to the executable directory (error "
+					+ std::to_string(error_code) + "): " + executable_directory);
+			}
+			startup_diagnostics::write(utils::string::va(
+				"Working directory set to executable directory: %s", executable_directory.c_str()));
+
 #ifdef GENERATE_DIFFS
 			binary_loader::create();
 			return 0;
@@ -222,9 +238,18 @@ int main()
 			startup_diagnostics::set_stage("module_post_load");
 			if (!module_loader::post_load()) return 0;
 
-			startup_diagnostics::set_stage("apply_client_config");
+			startup_diagnostics::set_stage("pre_config_status_log");
+			startup_diagnostics::write("Before config status console message");
 			console::info("Startup: applying config commands");
+
+			startup_diagnostics::set_stage("apply_config_commands");
+			startup_diagnostics::write(utils::string::va(
+				"Applying config: %zu dvars, %zu commands, connect=%s", config.dvars.size(),
+				config.commands.size(), config.connect.empty() ? "no" : "yes"));
 			client_config::apply(config);
+			startup_diagnostics::write("client_config::apply returned");
+
+			startup_diagnostics::set_stage("post_config_status_log");
 			console::info("Startup: config applied; entering engine");
 
 			premature_shutdown = false;

@@ -21,7 +21,16 @@ Feature-by-feature status, including what is verified and what is not, is in `do
 2. `-config <path>` (separate argument).
 3. `iw5-client.ini` in the folder containing `open-iw5.exe`.
 
-A missing default file is fine. A missing explicit `-config` path logs a warning.
+A missing default file is fine. A missing explicit `-config` path logs a warning. Relative explicit
+`-config` paths are resolved against the directory containing `open-iw5.exe`; absolute paths are
+used as supplied.
+
+At process startup, open-iw5 sets its working directory to the directory containing
+`open-iw5.exe`. This makes runtime files such as `iw5mp_server.exe` resolve consistently when the
+client is launched from Steam, a shortcut, a terminal, or another working directory. A child
+process created for startup path forwarding uses the same executable directory. Relative paths
+inside the INI (such as `[paths] basepath` and `[steam] api`) continue to resolve against the INI
+file's directory.
 
 ## Format
 
