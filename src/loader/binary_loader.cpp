@@ -6,6 +6,7 @@
 #include <utils/compression.hpp>
 
 #include "binary_loader.hpp"
+#include "utils/startup_diagnostics.hpp"
 
 #define DEDI_HASH "F271C305117B79242E254E9F64BD5AA2993CAC8E57975243EBD44CD576418D20"
 
@@ -39,17 +40,23 @@ namespace binary_loader
 
 	std::string load_base(const bool verify = true)
 	{
+		startup_diagnostics::set_stage("binary_read_base_executable");
 		std::string data;
 		if (!utils::io::read_file("iw5mp_server.exe", &data))
 		{
 			throw std::runtime_error("Unable to load iw5mp_server.exe");
 		}
 
-		if (verify && utils::cryptography::sha256::compute(data, true) != DEDI_HASH)
+		const auto actual_hash = utils::cryptography::sha256::compute(data, true);
+		if (verify && actual_hash != DEDI_HASH)
 		{
+			startup_diagnostics::write(utils::string::va(
+				"Base executable SHA-256 mismatch: actual=%s expected=%s", actual_hash.c_str(), DEDI_HASH).c_str());
 			throw std::runtime_error("Your iw5mp_server.exe is incompatible with this client.");
 		}
 
+		startup_diagnostics::write(utils::string::va(
+			"Base executable loaded: %zu bytes, SHA-256=%s", data.size(), actual_hash.c_str()).c_str());
 		return data;
 	}
 
