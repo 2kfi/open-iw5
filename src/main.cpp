@@ -21,7 +21,10 @@
 
 DECLSPEC_NORETURN void WINAPI exit_hook(const int code)
 {
+	startup_diagnostics::set_stage("exit_process_hook");
+	startup_diagnostics::write(utils::string::va("ExitProcess hook entered (code=%d)", code));
 	module_loader::pre_destroy();
+	startup_diagnostics::write("ExitProcess hook: module teardown returned; calling CRT exit");
 	exit(code);
 }
 
@@ -263,7 +266,11 @@ int main()
 	}
 
 	startup_diagnostics::set_stage("engine_entry_point");
-	return entry_point();
+	startup_diagnostics::write("Calling engine entry point");
+	const auto exit_code = entry_point();
+	startup_diagnostics::write(utils::string::va("Engine entry point returned (code=%d)", exit_code));
+	startup_diagnostics::set_stage("engine_entry_point_returned");
+	return exit_code;
 }
 
 int APIENTRY WinMain(HINSTANCE, HINSTANCE, PSTR, int) { return main(); }

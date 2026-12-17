@@ -7,6 +7,7 @@
 #include "log_file.hpp"
 
 #include <utils/concurrency.hpp>
+#include <utils/startup_diagnostics.hpp>
 
 namespace
 {
@@ -27,7 +28,9 @@ void console::post_start()
 {
 	scheduler::loop(std::bind(&console::log_messages, this), scheduler::pipeline::main);
 
+	startup_diagnostics::write("Console: starting input runner");
 	this->console_runner_ = std::thread(std::bind(&console::runner, this));
+	startup_diagnostics::write("Console: input runner created");
 }
 
 void console::post_load()
@@ -42,7 +45,20 @@ void console::post_load()
 
 void console::pre_destroy()
 {
-	this->terminate_runner_ = true;
+	startup_diagnostics::write("Console teardown: stop requested");
+	this->terminate_runner_.store(true, std::memory_order_release);
+
+	if (this->console_runner_.joinable())
+	{
+		// runner() can be blocked inside the synchronous _read() on the pipe.
+		// Closing the CRT descriptor from this thread is not a reliable way to
+		// interrupt that pending operation, so cancel it before joining.
+		const auto cancelled = CancelSynchronousIo(this->console_runner_.native_handle());
+		const auto error = cancelled ? ERROR_SUCCESS : GetLastError();
+		startup_diagnostics::write(utils::string::va(
+			"Console teardown: CancelSynchronousIo=%s (error=%lu)",
+			cancelled ? "true" : "false", error));
+	}
 
 	printf("\r\n");
 	_flushall();
@@ -52,7 +68,13 @@ void console::pre_destroy()
 
 	if (this->console_runner_.joinable())
 	{
+		startup_diagnostics::write("Console teardown: joining input runner");
 		this->console_runner_.join();
+		startup_diagnostics::write("Console teardown: input runner joined");
+	}
+	else
+	{
+		startup_diagnostics::write("Console teardown: input runner was not joinable");
 	}
 }
 
@@ -110,7 +132,7 @@ void console::dispatch_message([[maybe_unused]] const int type, const std::strin
 
 void console::runner() const
 {
-	while (!this->terminate_runner_ && this->handles_[0])
+	while (!this->terminate_runner_.load(std::memory_order_acquire) && this->handles_[0])
 	{
 		char buffer[1024];
 		const auto len = _read(this->handles_[0], buffer, sizeof(buffer));

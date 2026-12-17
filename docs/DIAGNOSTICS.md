@@ -50,3 +50,19 @@ The crash handler uses Windows' unhandled-exception filter and Debug Help librar
 a later exception handler installed by the engine or another component may supersede it. C++ startup
 exceptions caught by Open-IW5 are written to the startup log, but are not treated as access violations
 and do not automatically produce a minidump.
+
+
+## Runtime performance and shutdown tracing
+
+The startup log also records runtime lifecycle events after the engine entry point is called.
+Each line includes the process ID and thread ID so the main thread can be distinguished from
+the scheduler and console workers.
+
+The scheduler reports a pipeline when one invocation takes at least 50 ms for the main or
+renderer pipeline, or 100 ms for the server or asynchronous pipeline. Reports are rate-limited
+to one per pipeline every five seconds to avoid turning a sustained slowdown into excessive
+disk I/O. These records are diagnostic thresholds, not proof that the scheduler caused a hitch.
+
+During shutdown, the log records entry into the ExitProcess hook, each module teardown callback,
+scheduler-worker stop/join, console-runner cancellation/join, and return from the engine entry
+point when that path is used. A missing marker narrows down which shutdown path was not reached.

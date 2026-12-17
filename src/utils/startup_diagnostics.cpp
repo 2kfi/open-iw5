@@ -176,9 +176,10 @@ namespace startup_diagnostics
 		GetLocalTime(&now);
 
 		char line[2048]{};
-		sprintf_s(line, "[%04u-%02u-%02u %02u:%02u:%02u.%03u] [pid=%lu] [mode=%s] [stage=%s] %s\r\n",
+		sprintf_s(line, "[%04u-%02u-%02u %02u:%02u:%02u.%03u] [pid=%lu] [tid=%lu] [mode=%s] [stage=%s] %s\r\n",
 		          now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond,
-		          now.wMilliseconds, GetCurrentProcessId(), current_mode, current_stage, message);
+		          now.wMilliseconds, GetCurrentProcessId(), GetCurrentThreadId(),
+		          current_mode, current_stage, message);
 		append_line(line);
 	}
 }

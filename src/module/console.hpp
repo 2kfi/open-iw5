@@ -1,5 +1,7 @@
 #pragma once
 
+#include <atomic>
+
 class console final : public module
 {
 public:
@@ -38,7 +40,7 @@ public:
 
 private:
 	bool console_initialized_ = false;
-	bool terminate_runner_ = false;
+	std::atomic_bool terminate_runner_{false};
 
 	std::thread console_runner_;
 
