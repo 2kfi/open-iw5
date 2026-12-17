@@ -124,10 +124,10 @@ namespace
 #ifdef _DEBUG
 		// Aggregate every pipeline invocation once per second instead of writing a
 		// diagnostic log line for every frame.
-		const auto index = static_cast<std::size_t>(type);
+		const auto debug_index = static_cast<std::size_t>(type);
 		const auto elapsed_us = static_cast<std::uint64_t>(
 			std::chrono::duration_cast<std::chrono::microseconds>(elapsed).count());
-		auto& stats = debug_stats[index];
+		auto& stats = debug_stats[debug_index];
 
 		stats.calls.fetch_add(1, std::memory_order_relaxed);
 		stats.total_microseconds.fetch_add(elapsed_us, std::memory_order_relaxed);
