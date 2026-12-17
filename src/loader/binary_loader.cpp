@@ -53,7 +53,7 @@ namespace binary_loader
 		if (verify && actual_hash != DEDI_HASH)
 		{
 			startup_diagnostics::write(utils::string::va(
-				"Base executable SHA-256 mismatch: actual=%s expected=%s", actual_hash.c_str(), DEDI_HASH).c_str());
+				"Base executable SHA-256 mismatch: actual=%s expected=%s", actual_hash.c_str(), DEDI_HASH));
 			throw std::runtime_error("Your iw5mp_server.exe is incompatible with this client.");
 		}
 
