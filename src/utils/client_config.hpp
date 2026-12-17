@@ -72,6 +72,8 @@ namespace client_config
 
 	[[nodiscard]] const char* mode_name(mode value);
 	[[nodiscard]] bool valid_dvar_name(const std::string& name);
+	// Compares filesystem paths using Windows-style separator and case-insensitive semantics.
+	[[nodiscard]] bool equivalent_path(const std::string& left, const std::string& right);
 
 	// Quotes one engine command-line argument following CommandLineToArgvW rules.
 	// Exposed for testing.
