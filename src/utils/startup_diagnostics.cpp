@@ -3,6 +3,7 @@
 #include <DbgHelp.h>
 #include <cstdio>
 #include <cstring>
+#include <atomic>
 
 #include "startup_diagnostics.hpp"
 
@@ -14,8 +15,8 @@ namespace startup_diagnostics
 	{
 		char log_path[MAX_PATH]{};
 		char dump_directory[MAX_PATH]{};
-		char current_stage[96] = "process_start";
-		char current_mode[32] = "unknown";
+		std::atomic<const char*> current_stage{"process_start"};
+		std::atomic<const char*> current_mode{"unknown"};
 		volatile LONG crash_in_progress = 0;
 
 		void append_line(const char* line)
@@ -61,8 +62,8 @@ namespace startup_diagnostics
 
 				char dump_path[MAX_PATH]{};
 				sprintf_s(dump_path, "%s\\open-iw5-%s-%lu-%04u%02u%02u-%02u%02u%02u.dmp",
-				          dump_directory, current_mode, GetCurrentProcessId(), now.wYear, now.wMonth,
-				          now.wDay, now.wHour, now.wMinute, now.wSecond);
+				          dump_directory, current_mode.load(std::memory_order_relaxed), GetCurrentProcessId(),
+				          now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond);
 
 				const auto dump_file = CreateFileA(dump_path, GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
 				                                  FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -151,20 +152,22 @@ namespace startup_diagnostics
 
 	void set_stage(const char* stage)
 	{
-		strncpy_s(current_stage, sizeof(current_stage), stage ? stage : "unknown", _TRUNCATE);
+		const auto* value = stage ? stage : "unknown";
+		current_stage.store(value, std::memory_order_relaxed);
 		install_exception_filter();
 
 		char message[256]{};
-		sprintf_s(message, "Stage: %s", current_stage);
+		sprintf_s(message, "Stage: %s", value);
 		write(message);
 	}
 
 	void set_mode(const char* mode)
 	{
-		strncpy_s(current_mode, sizeof(current_mode), mode ? mode : "unknown", _TRUNCATE);
+		const auto* value = mode ? mode : "unknown";
+		current_mode.store(value, std::memory_order_relaxed);
 
 		char message[128]{};
-		sprintf_s(message, "Mode: %s", current_mode);
+		sprintf_s(message, "Mode: %s", value);
 		write(message);
 	}
 
@@ -176,9 +179,11 @@ namespace startup_diagnostics
 		GetLocalTime(&now);
 
 		char line[2048]{};
-		sprintf_s(line, "[%04u-%02u-%02u %02u:%02u:%02u.%03u] [pid=%lu] [mode=%s] [stage=%s] %s\r\n",
+		sprintf_s(line, "[%04u-%02u-%02u %02u:%02u:%02u.%03u] [pid=%lu] [tid=%lu] [mode=%s] [stage=%s] %s\r\n",
 		          now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond,
-		          now.wMilliseconds, GetCurrentProcessId(), current_mode, current_stage, message);
+		          now.wMilliseconds, GetCurrentProcessId(), GetCurrentThreadId(),
+		          current_mode.load(std::memory_order_relaxed),
+		          current_stage.load(std::memory_order_relaxed), message);
 		append_line(line);
 	}
 }

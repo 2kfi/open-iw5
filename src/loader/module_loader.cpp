@@ -1,5 +1,9 @@
 #include <std_include.hpp>
 #include "module_loader.hpp"
+#include <atomic>
+#include <chrono>
+#include <utils/startup_diagnostics.hpp>
+#include <utils/string.hpp>
 
 std::vector<std::unique_ptr<module>>* module_loader::modules_ = nullptr;
 
@@ -58,14 +62,35 @@ bool module_loader::post_load()
 
 void module_loader::pre_destroy()
 {
-	static auto handled = false;
-	if (handled || !modules_) return;
-	handled = true;
-
-	for (const auto& module_ : *modules_)
+	static std::atomic_bool handled{false};
+	if (handled.exchange(true, std::memory_order_acq_rel))
 	{
-		module_->pre_destroy();
+		startup_diagnostics::write("Module teardown requested more than once; skipping duplicate request");
+		return;
 	}
+
+	if (!modules_)
+	{
+		startup_diagnostics::write("Module teardown skipped: no modules registered");
+		return;
+	}
+
+	const auto module_count = modules_->size();
+	startup_diagnostics::write(utils::string::va("Module teardown started (%zu modules)", module_count));
+
+	for (std::size_t i = 0; i < module_count; ++i)
+	{
+		const auto start = std::chrono::steady_clock::now();
+		startup_diagnostics::write(utils::string::va("Module teardown callback %zu/%zu started", i + 1, module_count));
+		(*modules_)[i]->pre_destroy();
+		const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+			std::chrono::steady_clock::now() - start);
+		startup_diagnostics::write(utils::string::va(
+			"Module teardown callback %zu/%zu completed (%lld ms)",
+			i + 1, module_count, static_cast<long long>(elapsed.count())));
+	}
+
+	startup_diagnostics::write("Module teardown completed");
 }
 
 void* module_loader::load_import(const std::string& module, const std::string& function)
@@ -86,12 +111,14 @@ void* module_loader::load_import(const std::string& module, const std::string& f
 
 void module_loader::destroy_modules()
 {
+	startup_diagnostics::write("Module registry destruction entered");
 	pre_destroy();
 
 	if (!modules_) return;
 
 	delete modules_;
 	modules_ = nullptr;
+	startup_diagnostics::write("Module registry destruction completed");
 }
 
 void module_loader::trigger_premature_shutdown()
