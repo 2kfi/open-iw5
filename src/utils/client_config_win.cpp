@@ -232,7 +232,7 @@ namespace client_config
 		// basepath is the client's own folder (the default) and there is no game/gametype, the
 		// engine already starts in that directory, so relaunching only risks a crash.
 		const bool has_extra_paths = !config.paths.game.empty() || !config.gametype.empty() ||
-			(!config.paths.basepath.empty() && config.paths.basepath != self.get_folder());
+			(!config.paths.basepath.empty() && !equivalent_path(config.paths.basepath, self.get_folder()));
 		if (!has_extra_paths || paths_already_forwarded())
 		{
 			return false;
