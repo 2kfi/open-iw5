@@ -8,6 +8,7 @@
 #include "utils/flags.hpp"
 #include "utils/client_config.hpp"
 #include "utils/nt.hpp"
+#include "utils/startup_diagnostics.hpp"
 
 #include "module/master_endpoint_override.hpp"
 #include "module/console.hpp"
@@ -102,6 +103,9 @@ void enable_dpi_awareness()
 
 int main()
 {
+	startup_diagnostics::initialize();
+	startup_diagnostics::set_stage("main");
+
 	FARPROC entry_point;
 	enable_dpi_awareness();
 
@@ -124,28 +128,40 @@ int main()
 			return 0;
 #endif
 
+			startup_diagnostics::set_stage("verify_tls");
 			verify_tls();
+
+			startup_diagnostics::set_stage("module_post_start");
 			if (!module_loader::post_start()) return 0;
 
+			startup_diagnostics::set_stage("load_config");
 			auto config = client_config::load_for_process();
 			console::info("Startup: config loaded (mode=%s, basepath=%s, game=%s, gametype=%s)",
 			              client_config::mode_name(config.launch_mode), config.paths.basepath.c_str(),
 			              config.paths.game.c_str(), config.gametype.c_str());
 
 			auto mode = detect_mode_from_arguments();
+			startup_diagnostics::set_mode(mode == launcher::mode::singleplayer ? "singleplayer"
+				: mode == launcher::mode::multiplayer ? "multiplayer" : "launcher");
+			startup_diagnostics::write(utils::string::va("Detected mode flag: %d", static_cast<int>(mode)));
 			console::info("Startup: detected mode flag = %d", static_cast<int>(mode));
 			if (mode == launcher::mode::none)
 			{
+				startup_diagnostics::set_stage("launcher_ui");
 				// Show the HTML launcher before forwarding startup-only values so edits made in
 				// its Settings tab are the values that reach the engine's filesystem init.
 				launcher launcher(config);
 				mode = launcher.run();
+				startup_diagnostics::set_mode(mode == launcher::mode::singleplayer ? "singleplayer"
+					: mode == launcher::mode::multiplayer ? "multiplayer" : "launcher_closed");
+				startup_diagnostics::write(utils::string::va("Launcher returned mode: %d", static_cast<int>(mode)));
 				console::info("Startup: launcher returned mode %d", static_cast<int>(mode));
 				if (mode == launcher::mode::none) return 0;
 			}
 
 			// The engine reads filesystem paths before the command buffer is drained. Forward
 			// the just-saved settings and the selected mode together in one guarded restart.
+			startup_diagnostics::set_stage("startup_relaunch");
 			const auto mode_flag = mode == launcher::mode::singleplayer ? "-singleplayer" : "-multiplayer";
 			console::info("Startup: attempting relaunch with %s", mode_flag);
 			if (client_config::relaunch_for_startup(config, mode_flag))
@@ -156,6 +172,7 @@ int main()
 			console::info("Startup: no relaunch needed (paths/gametype empty or already forwarded)");
 
 			// Load an optional external Steam API only after launcher edits have been saved.
+			startup_diagnostics::set_stage("load_external_steam_api");
 			utils::nt::library external_steam_api;
 			if (!config.steam_api_path.empty())
 			{
@@ -167,6 +184,7 @@ int main()
 				}
 			}
 
+			startup_diagnostics::set_stage("binary_reconstruction_and_mapping");
 			console::info("Startup: loading engine binary for mode %d", static_cast<int>(mode));
 			entry_point = load_binary(mode, external_steam_api);
 			if (!entry_point)
@@ -185,6 +203,7 @@ int main()
 			// Master-server discovery and dedicated-server registration are multiplayer-only.
 			if (mode == launcher::mode::multiplayer)
 			{
+				startup_diagnostics::set_stage("multiplayer_master_endpoint_setup");
 				// The engine is in memory now, so its master-server endpoint can be redirected.
 				master_endpoint_override::apply(config.master_endpoint);
 
@@ -196,11 +215,14 @@ int main()
 				}
 			}
 
+			startup_diagnostics::set_stage("game_initialize");
 			console::info("Startup: calling game::initialize");
 			game::initialize(mode);
 			console::info("Startup: game::initialize returned");
+			startup_diagnostics::set_stage("module_post_load");
 			if (!module_loader::post_load()) return 0;
 
+			startup_diagnostics::set_stage("apply_client_config");
 			console::info("Startup: applying config commands");
 			client_config::apply(config);
 			console::info("Startup: config applied; entering engine");
@@ -209,11 +231,13 @@ int main()
 		}
 		catch (std::exception& e)
 		{
+			startup_diagnostics::write(utils::string::va("C++ startup exception: %s", e.what()));
 			MessageBoxA(nullptr, e.what(), "ERROR", MB_ICONERROR);
 			return 1;
 		}
 	}
 
+	startup_diagnostics::set_stage("engine_entry_point");
 	return entry_point();
 }
 

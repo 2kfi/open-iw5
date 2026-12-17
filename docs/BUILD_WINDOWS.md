@@ -132,6 +132,10 @@ open-iw5.exe -multiplayer -config=iw5-client.ini
 The path-forwarding, command timing, external Steam API integration, and actual game startup still
 need runtime verification with the matching game files.
 
+For startup failures, see [the startup diagnostics guide](DIAGNOSTICS.md). The client writes
+`logs/open-iw5-startup.log` and attempts to write its own minidump under `minidumps/` when an
+unhandled exception reaches its exception filter.
+
 ## 8. Troubleshooting
 
 | Symptom | Cause | Fix |
