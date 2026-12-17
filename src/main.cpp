@@ -143,7 +143,7 @@ int main()
 			auto mode = detect_mode_from_arguments();
 			startup_diagnostics::set_mode(mode == launcher::mode::singleplayer ? "singleplayer"
 				: mode == launcher::mode::multiplayer ? "multiplayer" : "launcher");
-			startup_diagnostics::write(utils::string::va("Detected mode flag: %d", static_cast<int>(mode)).c_str());
+			startup_diagnostics::write(utils::string::va("Detected mode flag: %d", static_cast<int>(mode)));
 			console::info("Startup: detected mode flag = %d", static_cast<int>(mode));
 			if (mode == launcher::mode::none)
 			{
