@@ -120,15 +120,22 @@ namespace client_config
 	std::string default_path()
 	{
 		const utils::nt::library self;
-		return self.get_folder() + "\\iw5-client.ini";
+		return (std::filesystem::path{self.get_folder()} / "iw5-client.ini").string();
 	}
 
 	data load_for_process()
 	{
-		const auto explicit_path = flag_value("config");
-		const auto path = explicit_path.empty() ? default_path() : explicit_path;
-
 		const utils::nt::library self;
+		const auto executable_directory = self.get_folder();
+		if (executable_directory.empty())
+		{
+			throw std::runtime_error("Unable to determine the executable directory.");
+		}
+
+		const auto explicit_path = flag_value("config");
+		const auto path = explicit_path.empty()
+			? default_path() : resolve_config_path(explicit_path, executable_directory);
+
 		auto config = load(path);
 		// Default the game's filesystem root to the folder the client runs from when
 		// the user did not configure one, so the engine can find its data files.
@@ -162,7 +169,12 @@ namespace client_config
 		auto directory = std::filesystem::path{path}.parent_path().string();
 		if (directory.empty())
 		{
-			directory = std::filesystem::current_path().string();
+			directory = utils::nt::library().get_folder();
+		}
+		if (directory.empty())
+		{
+			error = "Unable to determine the executable directory for the configuration file.";
+			return false;
 		}
 		auto updated = parse(contents, directory);
 
@@ -260,18 +272,19 @@ namespace client_config
 		PROCESS_INFORMATION process_info{};
 		startup_info.cb = sizeof(startup_info);
 
-		// Inherit the parent's working directory so the engine's relative
-		// "iw5mp_server.exe" lookup and any relative config paths behave the same
-		// way in the child as they did in the parent.
+		// Always start the child from the executable directory. This keeps relative engine
+		// dependencies and startup paths independent of the parent's launch context.
+		const auto working_directory = self.get_folder();
 		const auto created = CreateProcessA(self.get_path().c_str(), buffer.data(), nullptr, nullptr,
-		                                    FALSE, 0, nullptr, nullptr, &startup_info, &process_info);
+		                                    FALSE, 0, nullptr, working_directory.c_str(), &startup_info, &process_info);
 		if (!created)
 		{
+			const auto error_code = GetLastError();
 			SetEnvironmentVariableA(PATHS_FORWARDED_ENV, nullptr);
 			static std::string env_cleared = std::string(PATHS_FORWARDED_ENV) + "=";
 			_putenv(env_cleared.c_str());
 			throw std::runtime_error("Unable to restart the client with [paths]: error "
-				+ std::to_string(GetLastError()));
+				+ std::to_string(error_code));
 		}
 
 		console::info("Restarted client process id %lu", process_info.dwProcessId);
