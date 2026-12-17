@@ -120,7 +120,7 @@ namespace startup_diagnostics
 			separator = std::strrchr(executable_path, '/');
 		}
 		if (!separator) return;
-		*separator = '\\0';
+		*separator = '\0';
 
 		sprintf_s(log_path, "%s\\logs\\open-iw5-startup.log", executable_path);
 		sprintf_s(dump_directory, "%s\\minidumps", executable_path);
