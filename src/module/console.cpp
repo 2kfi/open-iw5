@@ -8,6 +8,7 @@
 
 #include <utils/concurrency.hpp>
 #include <utils/startup_diagnostics.hpp>
+#include <utils/string.hpp>
 
 namespace
 {

@@ -3,6 +3,7 @@
 #include <atomic>
 #include <chrono>
 #include <utils/startup_diagnostics.hpp>
+#include <utils/string.hpp>
 
 std::vector<std::unique_ptr<module>>* module_loader::modules_ = nullptr;
 
