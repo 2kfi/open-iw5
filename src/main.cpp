@@ -154,7 +154,7 @@ int main()
 				mode = launcher.run();
 				startup_diagnostics::set_mode(mode == launcher::mode::singleplayer ? "singleplayer"
 					: mode == launcher::mode::multiplayer ? "multiplayer" : "launcher_closed");
-				startup_diagnostics::write(utils::string::va("Launcher returned mode: %d", static_cast<int>(mode)).c_str());
+				startup_diagnostics::write(utils::string::va("Launcher returned mode: %d", static_cast<int>(mode)));
 				console::info("Startup: launcher returned mode %d", static_cast<int>(mode));
 				if (mode == launcher::mode::none) return 0;
 			}
@@ -231,7 +231,7 @@ int main()
 		}
 		catch (std::exception& e)
 		{
-			startup_diagnostics::write(utils::string::va("C++ startup exception: %s", e.what()).c_str());
+			startup_diagnostics::write(utils::string::va("C++ startup exception: %s", e.what()));
 			MessageBoxA(nullptr, e.what(), "ERROR", MB_ICONERROR);
 			return 1;
 		}
