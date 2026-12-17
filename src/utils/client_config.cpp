@@ -263,6 +263,30 @@ namespace client_config
 		});
 	}
 
+	bool equivalent_path(const std::string& left, const std::string& right)
+	{
+		if (left.empty() || right.empty())
+		{
+			return left.empty() && right.empty();
+		}
+
+		const auto normalize = [](std::string value)
+		{
+			std::replace(value.begin(), value.end(), '\\\\', '/');
+			value = std::filesystem::path(value).lexically_normal().generic_string();
+
+			// A trailing separator does not change the directory being named.
+			while (value.size() > 1 && value.back() == '/')
+			{
+				value.pop_back();
+			}
+
+			return lower(std::move(value));
+		};
+
+		return normalize(left) == normalize(right);
+	}
+
 	bool path_config::empty() const
 	{
 		return this->basepath.empty() && this->game.empty();
