@@ -133,6 +133,20 @@ namespace startup_diagnostics
 		install_exception_filter();
 		write("============================================================");
 		write("Open-IW5 startup diagnostics initialized");
+
+		char current_directory[MAX_PATH]{};
+		if (GetCurrentDirectoryA(MAX_PATH, current_directory) > 0)
+		{
+			char context[2 * MAX_PATH]{};
+			sprintf_s(context, "Working directory: %s", current_directory);
+			write(context);
+		}
+
+		char command_line[2048]{};
+		strncpy_s(command_line, sizeof(command_line), GetCommandLineA(), _TRUNCATE);
+		char command_context[2300]{};
+		sprintf_s(command_context, "Command line: %s", command_line);
+		write(command_context);
 	}
 
 	void set_stage(const char* stage)
