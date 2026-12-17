@@ -74,6 +74,8 @@ namespace client_config
 	[[nodiscard]] bool valid_dvar_name(const std::string& name);
 	// Compares filesystem paths using Windows-style separator and case-insensitive semantics.
 	[[nodiscard]] bool equivalent_path(const std::string& left, const std::string& right);
+	// Resolves a relative config path against the executable directory; rooted paths stay rooted.
+	[[nodiscard]] std::string resolve_config_path(const std::string& value, const std::string& executable_directory);
 
 	// Quotes one engine command-line argument following CommandLineToArgvW rules.
 	// Exposed for testing.
