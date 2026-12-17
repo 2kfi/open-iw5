@@ -144,10 +144,10 @@ namespace
 			stats.slow_calls.fetch_add(1, std::memory_order_relaxed);
 		}
 
-		const auto now = GetTickCount64();
+		const auto debug_now = GetTickCount64();
 		auto last = stats.last_report.load(std::memory_order_relaxed);
-		if (now - last >= 1000 && stats.last_report.compare_exchange_strong(
-			last, now, std::memory_order_relaxed))
+		if (debug_now - last >= 1000 && stats.last_report.compare_exchange_strong(
+			last, debug_now, std::memory_order_relaxed))
 		{
 			const auto calls = stats.calls.exchange(0, std::memory_order_relaxed);
 			const auto total_us = stats.total_microseconds.exchange(0, std::memory_order_relaxed);
