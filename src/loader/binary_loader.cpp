@@ -5,6 +5,8 @@
 #include <utils/string.hpp>
 #include <utils/compression.hpp>
 
+#include <cstring>
+
 #include "binary_loader.hpp"
 #include "utils/startup_diagnostics.hpp"
 
