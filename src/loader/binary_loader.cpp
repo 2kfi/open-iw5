@@ -135,30 +135,63 @@ namespace binary_loader
 
 	std::string build_binary(const std::string& base, const std::string& diff)
 	{
-		const auto* size = reinterpret_cast<const unsigned long long*>(diff.data() + diff.size() - sizeof(unsigned long
-			long));
+		startup_diagnostics::set_stage("binary_apply_embedded_delta");
+		if (diff.size() < sizeof(unsigned long long))
+		{
+			throw std::runtime_error("Embedded engine delta is truncated.");
+		}
+
+		unsigned long long output_size = 0;
+		std::memcpy(&output_size, diff.data() + diff.size() - sizeof(output_size), sizeof(output_size));
+		if (output_size == 0 || output_size > BINARY_PAYLOAD_SIZE)
+		{
+			throw std::runtime_error("Embedded engine delta has an invalid output size.");
+		}
+
+		startup_diagnostics::write(utils::string::va(
+			"Applying embedded delta: base=%zu bytes, delta=%zu bytes, output=%llu bytes",
+			base.size(), diff.size(), output_size).c_str());
 
 		std::string binary;
-		binary.resize(static_cast<size_t>(*size));
+		binary.resize(static_cast<size_t>(output_size));
 
 		const auto new_data = reinterpret_cast<unsigned char*>(binary.data());
 		const auto old_data = reinterpret_cast<const unsigned char*>(base.data());
 		const auto diff_data = reinterpret_cast<const unsigned char*>(diff.data());
 
 		if (patch(new_data, new_data + binary.size(), old_data, old_data + base.size(), diff_data,
-		          diff_data + diff.size() - sizeof(*size)) == hpatch_FALSE || binary.empty())
+		          diff_data + diff.size() - sizeof(output_size)) == hpatch_FALSE || binary.empty())
 		{
 			throw std::runtime_error("Unable to create binary from patch!");
 		}
 
+		startup_diagnostics::write(utils::string::va("Engine binary reconstructed: %zu bytes", binary.size()).c_str());
 		return binary;
 	}
 
 	std::string load(const launcher::mode mode)
 	{
+		startup_diagnostics::set_stage("binary_load_base_executable");
 		const auto base = load_base();
+
+		startup_diagnostics::set_stage(mode == launcher::mode::singleplayer
+			? "binary_load_embedded_sp_delta" : "binary_load_embedded_mp_delta");
 		auto delta = load_delta(mode);
+		if (delta.empty())
+		{
+			throw std::runtime_error("Embedded engine delta resource is missing.");
+		}
+		startup_diagnostics::write(utils::string::va("Compressed engine delta: %zu bytes", delta.size()).c_str());
+
+		startup_diagnostics::set_stage("binary_decompress_embedded_delta");
 		delta = utils::compression::zstd::decompress(delta);
+		if (delta.empty())
+		{
+			throw std::runtime_error("Embedded engine delta decompressed to an empty buffer.");
+		}
+		startup_diagnostics::write(utils::string::va("Decompressed engine delta: %zu bytes", delta.size()).c_str());
+
 		return build_binary(base, delta);
 	}
+
 }
