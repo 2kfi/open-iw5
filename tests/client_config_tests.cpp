@@ -191,6 +191,16 @@ int run_client_config_tests()
 		CHECK(!client_config::valid_dvar_name("has-dash"));
 	}
 
+	// Windows paths compare equal across separators, casing and trailing separators.
+	{
+		CHECK(client_config::equivalent_path(
+			"D:\\Games\\Call of Duty - Modern Warfare 3",
+			"d:/Games/Call of Duty - Modern Warfare 3/"));
+		CHECK(client_config::equivalent_path("C:\\MW3", "c:/mw3"));
+		CHECK(!client_config::equivalent_path("D:\\Games\\MW3", "D:\\Games\\Other"));
+		CHECK(!client_config::equivalent_path("", "D:\\Games\\MW3"));
+	}
+
 	// Gametype.
 	{
 		const auto config = client_config::parse("[client]\ngametype = so_survival\n");
