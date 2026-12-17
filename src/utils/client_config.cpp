@@ -287,6 +287,22 @@ namespace client_config
 		return normalize(left) == normalize(right);
 	}
 
+	std::string resolve_config_path(const std::string& value, const std::string& executable_directory)
+	{
+		if (value.empty())
+		{
+			return {};
+		}
+
+		auto path = std::filesystem::path{value};
+		if (executable_directory.empty() || path.is_absolute() || path.has_root_name() || path.has_root_directory())
+		{
+			return path.lexically_normal().make_preferred().string();
+		}
+
+		return (std::filesystem::path{executable_directory} / path).lexically_normal().make_preferred().string();
+	}
+
 	bool path_config::empty() const
 	{
 		return this->basepath.empty() && this->game.empty();
