@@ -58,7 +58,7 @@ namespace binary_loader
 		}
 
 		startup_diagnostics::write(utils::string::va(
-			"Base executable loaded: %zu bytes, SHA-256=%s", data.size(), actual_hash.c_str()).c_str());
+			"Base executable loaded: %zu bytes, SHA-256=%s", data.size(), actual_hash.c_str()));
 		return data;
 	}
 
@@ -152,7 +152,7 @@ namespace binary_loader
 
 		startup_diagnostics::write(utils::string::va(
 			"Applying embedded delta: base=%zu bytes, delta=%zu bytes, output=%llu bytes",
-			base.size(), diff.size(), output_size).c_str());
+			base.size(), diff.size(), output_size));
 
 		std::string binary;
 		binary.resize(static_cast<size_t>(output_size));
@@ -167,7 +167,7 @@ namespace binary_loader
 			throw std::runtime_error("Unable to create binary from patch!");
 		}
 
-		startup_diagnostics::write(utils::string::va("Engine binary reconstructed: %zu bytes", binary.size()).c_str());
+		startup_diagnostics::write(utils::string::va("Engine binary reconstructed: %zu bytes", binary.size()));
 		return binary;
 	}
 
@@ -183,7 +183,7 @@ namespace binary_loader
 		{
 			throw std::runtime_error("Embedded engine delta resource is missing.");
 		}
-		startup_diagnostics::write(utils::string::va("Compressed engine delta: %zu bytes", delta.size()).c_str());
+		startup_diagnostics::write(utils::string::va("Compressed engine delta: %zu bytes", delta.size()));
 
 		startup_diagnostics::set_stage("binary_decompress_embedded_delta");
 		delta = utils::compression::zstd::decompress(delta);
@@ -191,7 +191,7 @@ namespace binary_loader
 		{
 			throw std::runtime_error("Embedded engine delta decompressed to an empty buffer.");
 		}
-		startup_diagnostics::write(utils::string::va("Decompressed engine delta: %zu bytes", delta.size()).c_str());
+		startup_diagnostics::write(utils::string::va("Decompressed engine delta: %zu bytes", delta.size()));
 
 		return build_binary(base, delta);
 	}
