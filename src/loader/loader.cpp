@@ -3,6 +3,7 @@
 
 #include "loader.hpp"
 #include "binary_loader.hpp"
+#include "utils/startup_diagnostics.hpp"
 
 namespace
 {
@@ -23,12 +24,17 @@ FARPROC loader::load(const utils::nt::library& module) const
 	const auto buffer = binary_loader::load(this->mode_);
 	if (buffer.empty()) return nullptr;
 
+	startup_diagnostics::write(std::format("Reconstructed engine buffer: {} bytes", buffer.size()).c_str());
 	const utils::nt::library source(HMODULE(buffer.data()));
 	if (!source) return nullptr;
 
+	startup_diagnostics::set_stage("pe_map_engine_sections");
 	this->load_sections(module, source);
+
+	startup_diagnostics::set_stage("pe_resolve_engine_imports");
 	this->load_imports(module, source);
 
+	startup_diagnostics::set_stage("pe_copy_engine_tls");
 	if (source.get_optional_header()->DataDirectory[IMAGE_DIRECTORY_ENTRY_TLS].Size)
 	{
 		const auto target_tls = reinterpret_cast<PIMAGE_TLS_DIRECTORY>(module.get_ptr() + module
@@ -62,6 +68,7 @@ FARPROC loader::load(const utils::nt::library& module) const
 		std::memmove(PVOID(target_tls->StartAddressOfRawData), PVOID(source_tls->StartAddressOfRawData), tls_size);
 	}
 
+	startup_diagnostics::set_stage("pe_finalize_host_image");
 	DWORD oldProtect;
 	VirtualProtect(module.get_nt_headers(), 0x1000, PAGE_EXECUTE_READWRITE, &oldProtect);
 
