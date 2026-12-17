@@ -101,12 +101,74 @@ namespace
 		}
 	}
 
+#ifdef _DEBUG
+	struct pipeline_debug_stats
+	{
+		std::atomic<std::uint64_t> calls{0};
+		std::atomic<std::uint64_t> total_microseconds{0};
+		std::atomic<std::uint64_t> max_microseconds{0};
+		std::atomic<std::uint64_t> slow_calls{0};
+		std::atomic<ULONGLONG> last_report{0};
+	};
+
+	pipeline_debug_stats debug_stats[scheduler::pipeline::count];
+#endif
+
 	void report_slow_pipeline(const scheduler::pipeline type,
 		const std::chrono::steady_clock::duration elapsed)
 	{
 		const auto elapsed_ms = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
 		const auto threshold_ms = (type == scheduler::pipeline::main || type == scheduler::pipeline::renderer)
 			? 50LL : 100LL;
+
+#ifdef _DEBUG
+		// Aggregate every pipeline invocation once per second instead of writing a
+		// diagnostic log line for every frame.
+		const auto index = static_cast<std::size_t>(type);
+		const auto elapsed_us = static_cast<std::uint64_t>(
+			std::chrono::duration_cast<std::chrono::microseconds>(elapsed).count());
+		auto& stats = debug_stats[index];
+
+		stats.calls.fetch_add(1, std::memory_order_relaxed);
+		stats.total_microseconds.fetch_add(elapsed_us, std::memory_order_relaxed);
+
+		auto maximum = stats.max_microseconds.load(std::memory_order_relaxed);
+		while (maximum < elapsed_us && !stats.max_microseconds.compare_exchange_weak(
+			maximum, elapsed_us, std::memory_order_relaxed))
+		{
+		}
+
+		if (elapsed_ms >= threshold_ms)
+		{
+			stats.slow_calls.fetch_add(1, std::memory_order_relaxed);
+		}
+
+		const auto now = GetTickCount64();
+		auto last = stats.last_report.load(std::memory_order_relaxed);
+		if (now - last >= 1000 && stats.last_report.compare_exchange_strong(
+			last, now, std::memory_order_relaxed))
+		{
+			const auto calls = stats.calls.exchange(0, std::memory_order_relaxed);
+			const auto total_us = stats.total_microseconds.exchange(0, std::memory_order_relaxed);
+			const auto max_us = stats.max_microseconds.exchange(0, std::memory_order_relaxed);
+			const auto slow_calls = stats.slow_calls.exchange(0, std::memory_order_relaxed);
+
+			if (calls > 0)
+			{
+				char message[256]{};
+				sprintf_s(message,
+					"DEBUG performance: %s calls=%llu avg=%llu us max=%llu us slow=%llu threshold=%lld ms",
+					pipeline_name(type),
+					static_cast<unsigned long long>(calls),
+					static_cast<unsigned long long>(total_us / calls),
+					static_cast<unsigned long long>(max_us),
+					static_cast<unsigned long long>(slow_calls),
+					static_cast<long long>(threshold_ms));
+				startup_diagnostics::write(message);
+			}
+		}
+#endif
+
 		if (elapsed_ms < threshold_ms) return;
 
 		static std::atomic<ULONGLONG> last_reports[scheduler::pipeline::count]{};

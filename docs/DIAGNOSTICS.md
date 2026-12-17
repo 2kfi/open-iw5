@@ -66,3 +66,18 @@ disk I/O. These records are diagnostic thresholds, not proof that the scheduler 
 During shutdown, the log records entry into the ExitProcess hook, each module teardown callback,
 scheduler-worker stop/join, console-runner cancellation/join, and return from the engine entry
 point when that path is used. A missing marker narrows down which shutdown path was not reached.
+
+
+## Debug and Release client packages
+
+CI builds two independent Win32 configurations:
+
+- **Debug**: unoptimized debug build with PDB symbols. In addition to normal lifecycle
+  tracing, it writes one-second aggregate timing summaries for every scheduler pipeline
+  (invocation count, average and maximum elapsed microseconds, and count above the slow
+  threshold). This is intentionally more verbose and may add some diagnostic overhead.
+- **Release**: optimized build without the debug-only per-second pipeline summaries. It
+  retains the rate-limited slow-pipeline warning and startup/crash/shutdown diagnostics.
+
+The CI artifacts are named `open-iw5-client-win32-debug` and
+`open-iw5-client-win32-release`.

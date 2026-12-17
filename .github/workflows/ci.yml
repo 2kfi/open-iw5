@@ -16,8 +16,12 @@ concurrency:
 
 jobs:
   build-and-test:
-    name: Build Win32 client and run config tests
+    name: Build Win32 ${{ matrix.configuration }} client and run config tests
     runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
     steps:
       - name: Check out source and submodules
         uses: actions/checkout@v4
@@ -36,31 +40,47 @@ jobs:
         uses: ammaraskar/msvc-problem-matcher@master
 
       - name: Build client
-        run: msbuild /m /v:minimal /p:Configuration=Release /p:Platform=Win32 build/open-iw5.sln
+        run: msbuild /m /v:minimal /p:Configuration=${{ matrix.configuration }} /p:Platform=Win32 build/open-iw5.sln
 
       - name: Build configuration tests
-        run: msbuild /m /v:minimal /p:Configuration=Release /p:Platform=Win32 build/open-iw5-config-tests.vcxproj
+        run: msbuild /m /v:minimal /p:Configuration=${{ matrix.configuration }} /p:Platform=Win32 build/open-iw5-config-tests.vcxproj
 
       - name: Run configuration tests
-        shell: cmd
-        run: build\bin\Win32\Release\open-iw5-config-tests.exe
+        shell: pwsh
+        run: |
+          & "build/bin/Win32/${{ matrix.configuration }}/open-iw5-config-tests.exe"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Configuration tests failed with exit code $LASTEXITCODE"
+          }
 
       - name: Assemble Windows package
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path package | Out-Null
-          Copy-Item build/bin/Win32/Release/open-iw5.exe package/
-          Copy-Item config package/config -Recurse
-          Copy-Item docs package/docs -Recurse
-          Copy-Item README.md package/
-          Copy-Item LICENSE package/
+          $configuration = "${{ matrix.configuration }}"
+          $flavor = $configuration.ToLowerInvariant()
+          $package = "package/$flavor"
 
-          Compress-Archive -Path package/* -DestinationPath open-iw5-client-win32.zip -Force
+          New-Item -ItemType Directory -Force -Path $package | Out-Null
+          Copy-Item "build/bin/Win32/$configuration/open-iw5.exe" $package/
+          Copy-Item config "$package/config" -Recurse
+          Copy-Item docs "$package/docs" -Recurse
+          Copy-Item README.md $package/
+          Copy-Item LICENSE $package/
 
-      - name: Upload Windows CI artifact
+          if ($configuration -eq "Debug") {
+            $pdb = "build/bin/Win32/Debug/open-iw5.pdb"
+            if (!(Test-Path $pdb)) {
+              throw "Debug symbols not found: $pdb"
+            }
+            Copy-Item $pdb $package/
+          }
+
+          Compress-Archive -Path "$package/*" -DestinationPath "open-iw5-client-win32-$flavor.zip" -Force
+
+      - name: Upload Windows ${{ matrix.configuration }} artifact
         uses: actions/upload-artifact@v4
         with:
-          name: open-iw5-client-win32
-          path: open-iw5-client-win32.zip
+          name: open-iw5-client-win32-${{ matrix.configuration == 'Debug' && 'debug' || 'release' }}
+          path: open-iw5-client-win32-${{ matrix.configuration == 'Debug' && 'debug' || 'release' }}.zip
           if-no-files-found: error
           retention-days: 14
