@@ -114,7 +114,7 @@ namespace startup_diagnostics
 			return;
 		}
 
-		char* separator = std::strrchr(executable_path, '\\\\');
+		char* separator = std::strrchr(executable_path, '\\');
 		if (!separator)
 		{
 			separator = std::strrchr(executable_path, '/');
@@ -137,7 +137,7 @@ namespace startup_diagnostics
 
 	void set_stage(const char* stage)
 	{
-		strncpy_s(current_stage, stage ? stage : "unknown", _TRUNCATE);
+		strncpy_s(current_stage, sizeof(current_stage), stage ? stage : "unknown", _TRUNCATE);
 		install_exception_filter();
 
 		char message[256]{};
@@ -147,7 +147,7 @@ namespace startup_diagnostics
 
 	void set_mode(const char* mode)
 	{
-		strncpy_s(current_mode, mode ? mode : "unknown", _TRUNCATE);
+		strncpy_s(current_mode, sizeof(current_mode), mode ? mode : "unknown", _TRUNCATE);
 
 		char message[128]{};
 		sprintf_s(message, "Mode: %s", current_mode);
