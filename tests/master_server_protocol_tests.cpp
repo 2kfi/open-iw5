@@ -103,6 +103,19 @@ int run_master_server_protocol_tests()
 		CHECK(parsed.challenge == "deadbeef");
 	}
 
+	// NUL terminates the challenge even when the received datagram contains padding bytes.
+	{
+		std::string wire("\xff\xff\xff\xff", 4);
+		wire += "getinfo\tdeadbeef";
+		wire.push_back('\0');
+		wire += "padding";
+
+		packet parsed{};
+		CHECK(parse(wire.data(), static_cast<int>(wire.size()), parsed));
+		CHECK(parsed.type == packet_type::getinfo);
+		CHECK(parsed.challenge == "deadbeef");
+	}
+
 	// Garbage is rejected.
 	{
 		packet parsed{};
@@ -112,12 +125,23 @@ int run_master_server_protocol_tests()
 		CHECK(!parse("\xff\xff", 2, parsed));
 	}
 
-	// Backslashes in values cannot break the field structure.
+	// Backslashes and control bytes cannot break the info-string field structure.
 	{
 		server_data hostile = data;
-		hostile.description = "bad\\name";
-		const auto info = info_string(hostile, key_values, "x");
-		CHECK(info.find("\\hostname\\bad/name") != std::string::npos);
+		hostile.description = "bad\\name\nInjected";
+		hostile.description.push_back('\0');
+		hostile.description += "Trailing";
+
+		const auto info = info_string(hostile, key_values, "challenge");
+		CHECK(info.find("\\hostname\\bad/name Injected Trailing") != std::string::npos);
+		CHECK(info.find('\n') == std::string::npos);
+		CHECK(info.find('\0') == std::string::npos);
+
+		auto hostile_fields = key_values;
+		hostile_fields.emplace_back("custom\\key", "value\rnext");
+		const auto safe = info_string(data, hostile_fields, "challenge");
+		CHECK(safe.find("\\custom/key\\value next") != std::string::npos);
+		CHECK(safe.find('\r') == std::string::npos);
 	}
 
 	if (failures == 0)
