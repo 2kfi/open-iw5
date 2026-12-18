@@ -34,6 +34,7 @@ Portable tests can also be run on Linux/macOS with:
 ```
 
 ## Documentation
+- [In-game console](docs/INGAME_CONSOLE.md)
 
 - [Configuration reference](docs/CONFIG.md)
 - [Windows build runbook](docs/BUILD_WINDOWS.md)
