@@ -7,6 +7,7 @@
 #include "game/game.hpp"
 #include "command.hpp"
 #include "console.hpp"
+#include "scheduler.hpp"
 
 #include <utils/hook.hpp>
 #include <utils/startup_diagnostics.hpp>
@@ -595,37 +596,61 @@ class ingame_console final : public module
 public:
 	void post_load() override
 	{
-		// SP uses a different reconstructed image. Enable its existing native developer-console
-		// policy dvars, but do not apply any Multiplayer-only address patches to that image.
+		// SP uses a different reconstructed image. Its dvars are not necessarily registered
+		// until the engine entry point starts, which runs after module post-load. Wait on the
+		// game thread instead of trying to set them too early. No MP addresses are used here.
 		if (game::is_sp())
 		{
-			const auto has_developer = game::native::Dvar_FindVar("developer") != nullptr;
-			const auto has_monkeytoy = game::native::Dvar_FindVar("monkeytoy") != nullptr;
+			startup_diagnostics::write(
+				"SP native console: waiting for engine dvar registration before enabling developer=1 and monkeytoy=0");
 
-			if (has_developer)
+			auto attempts = 0;
+			scheduler::schedule([attempts]() mutable
 			{
-				game::native::Dvar_SetFromStringByName("developer", "1");
-			}
-			if (has_monkeytoy)
-			{
-				game::native::Dvar_SetFromStringByName("monkeytoy", "0");
-			}
+				const auto current_value = [](const game::native::dvar_t* dvar) -> int
+				{
+					if (!dvar) return -1;
+					return dvar->type == game::native::DVAR_TYPE_BOOL
+						? (dvar->current.enabled ? 1 : 0)
+						: dvar->current.integer;
+				};
 
-			const auto current_value = [](const game::native::dvar_t* dvar) -> int
-			{
-				if (!dvar) return -1;
-				return dvar->type == game::native::DVAR_TYPE_BOOL
-					? (dvar->current.enabled ? 1 : 0)
-					: dvar->current.integer;
-			};
-			const auto describe = [](const int value) -> const char*
-			{
-				return value < 0 ? "unavailable" : (value == 0 ? "0" : "1");
-			};
-			startup_diagnostics::write(utils::string::va(
-				"SP native console policy: developer=%s, monkeytoy=%s; native grave/tilde key path unchanged",
-				describe(current_value(game::native::Dvar_FindVar("developer"))),
-				describe(current_value(game::native::Dvar_FindVar("monkeytoy")))));
+				const auto* developer = game::native::Dvar_FindVar("developer");
+				const auto* monkeytoy = game::native::Dvar_FindVar("monkeytoy");
+
+				if (developer && current_value(developer) != 1)
+				{
+					game::native::Dvar_SetFromStringByName("developer", "1");
+				}
+				if (monkeytoy && current_value(monkeytoy) != 0)
+				{
+					game::native::Dvar_SetFromStringByName("monkeytoy", "0");
+				}
+
+				const auto developer_value = current_value(game::native::Dvar_FindVar("developer"));
+				const auto monkeytoy_value = current_value(game::native::Dvar_FindVar("monkeytoy"));
+
+				if (developer_value == 1 && monkeytoy_value == 0)
+				{
+					startup_diagnostics::write(
+						"SP native console policy applied on the game thread: developer=1, monkeytoy=0; no MP patches applied");
+					return true;
+				}
+
+				if (++attempts >= 200)
+				{
+					const auto describe = [](const int value) -> const char*
+					{
+						return value < 0 ? "unavailable" : (value == 0 ? "0" : "1");
+					};
+				startup_diagnostics::write(utils::string::va(
+						"SP native console policy could not be verified after 200 game-thread checks: developer=%s, monkeytoy=%s",
+						describe(developer_value), describe(monkeytoy_value)));
+					return true;
+				}
+
+				return false;
+			}, scheduler::pipeline::main, 100ms);
 			return;
 		}
 
