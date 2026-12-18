@@ -35,7 +35,7 @@ namespace
 		std::string line(text);
 
 		// Accept familiar /command and backslash-command forms as well as plain commands.
-		while (!line.empty() && (line.front() == '/' || line.front() == '\\\\'))
+		while (!line.empty() && (line.front() == '/' || line.front() == '\\'))
 		{
 			line.erase(line.begin());
 		}
