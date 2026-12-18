@@ -96,7 +96,8 @@ instead of the built-in stubs.
 
 ## GATE 2 — single player with Special Ops and campaign
 
-Depends on GATE 1 passing.
+This gate requires a working Open-IW5 client and Singleplayer startup. The master-server tests
+(G1.4/G1.5) and SAPIE test (G1.6) are **not prerequisites** for direct-IP LAN testing.
 
 ### G2.1 — the campaign runs
 
@@ -111,35 +112,59 @@ startup values, and initialize the SP engine.
 Expected: the search path contains the install folder and the campaign maps load. If the game still
 stalls, capture `console_sp.log`; the root cause is not yet established.
 
-### G2.2 — Special Ops content and two-client co-op
+### G2.2 — Special Ops two-client co-op over LAN
 
-1. Put the Special Ops content where the client can reach it. The client has **no** dedicated-server
-   DLC zone machinery, so the content must be in the normal `fs_basepath` / `fs_game` tree.
-2. Set **Gametype** to `so_survival` in the launcher's Settings tab and choose Singleplayer.
-3. Start a solo session. This verifies the gametype and content path only.
-4. A separate co-op test requires two Open-IW5 clients and a verified peer/listen path.
+**No master server is needed for this direct-IP test.** Do not start `2kfi/master-server` or
+`dpmaster`, and do not configure `[master] endpoint` for it. That setting controls Multiplayer
+server discovery/registration; it is not a gameplay relay and is separate from this Singleplayer
+peer-connection workflow. This does not establish whether the separate Steam/party API is required.
 
-The reference IW5-Mod guide describes a host entering a Private Online Match and selecting a mission,
-then running `startPrivateListen`; the joining client also runs `startPrivateListen` and then
-`connect HOST_IP 27016`. This is a reference-client workflow, **not a supported Open-IW5 recipe**:
-the current source has no `coop` module or `startPrivateListen` implementation.
+1. Put the same working Special Ops content in both clients' normal `fs_basepath` / `fs_game` trees.
+2. Configure `g_gametype = so_survival` for Singleplayer before loading the mission.
+3. Put both PCs on the same LAN and start two compatible Open-IW5 clients in Singleplayer.
+4. On both clients, enter the Private Online Match flow and select the same Special Ops mission.
+5. On the host, open the in-game console and run:
 
-Expected: solo Special Ops may pass independently. G2.2 co-op remains **not passed** until two
-Open-IW5 clients join the same session and both players are present in-game.
+   ```text
+   coop_listen
+   ```
 
-### G2.3 — direct IP connection in Singleplayer
+6. On the joining client, run:
 
-The SP engine image contains a `connect <ip> [port]` command. The INI option
-`[client] connect = HOST:PORT` queues it after startup and converts the separator to a space.
-This tests direct connection only; it does not establish that a Special Ops co-op lobby can be
-joined.
+   ```text
+   coop_join HOST_LAN_IPV4
+   ```
 
-The SP engine hint string says **Shift+tilde** opens its full console, but this has not been verified
-in the current Open-IW5 runtime. The Multiplayer in-game console overlay is not implemented, and
-the current console component does not handle the `~` key.
+   Replace `HOST_LAN_IPV4` with the host PC's LAN IPv4 address. The helper defaults to port
+   `27016`; an alternate port can be supplied as `coop_join HOST_LAN_IPV4 PORT`.
 
-Expected: G2.3 passes only after a Windows runtime test confirms the configured direct connection.
-A successful solo Special Ops run is not evidence of a two-client co-op session.
+The reference workflow this is based on runs `startPrivateListen` on both clients, then runs
+`connect HOST_IP 27016` on the joining client. The helpers queue that sequence and preserve the
+engine's native Singleplayer `connect` command.
+
+**Verification limitation:** these are experimental workflow aliases, not a complete co-op
+implementation. Open-IW5 does not yet reproduce the reference client's separate co-op/party layer.
+The presence and effect of `startPrivateListen` in this runtime, and whether the Steam/party path
+is also required, remain unverified. A successful CI build or solo Special Ops session does not
+pass this gate.
+
+Expected: G2.2 passes only after two Open-IW5 clients join the same LAN session, both players enter
+the same mission, and the session remains synchronized during gameplay.
+
+### G2.3 — Singleplayer direct-IP connection
+
+The SP engine image contains a native `connect HOST_IPV4 [PORT]` command. This can be used to
+attempt a direct connection to a listening host without querying a master server:
+
+```text
+connect 192.168.1.50 27016
+```
+
+This tests direct-IP connectivity only; it does not, by itself, create the Special Ops co-op
+listen/party state. The `coop_join` helper queues `startPrivateListen` before this native command.
+
+Expected: direct connection passes only after a Windows runtime test confirms that the second
+client reaches the host's session.
 
 ## Notes
 

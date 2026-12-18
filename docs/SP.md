@@ -97,35 +97,41 @@ source. A key binding alone would not supply the missing overlay.
 For Singleplayer, the engine's own hint says **Shift+tilde**. That path still needs a Windows
 runtime test on this client. The Multiplayer in-game console overlay is not implemented here.
 
-**CONFIRMED (static)** — the SP engine has a `connect` command. Its handler takes
-`connect <ip> [port]`. The client's `[client] connect` option queues the command at startup and
-converts `ip:port` into the engine's space-separated form:
+**CONFIRMED (static)** — the SP engine has a native `connect HOST_IPV4 [PORT]` command. The
+client's `[client] connect` option can queue a direct-IP connection attempt at startup. A direct
+connect command does not itself create a Special Ops co-op listen/party session.
 
-```ini
-[client]
-connect = 192.168.1.10:27015
-```
+### Direct LAN connection does not require the DP master server
 
-This is a direct IP connection attempt. It does not, by itself, create a Special Ops co-op lobby.
+For a direct-IP LAN attempt, use the host PC's LAN IPv4 address. You do **not** need to run
+`2kfi/master-server` or `dpmaster`, configure `[master] endpoint`, or use the Multiplayer
+server browser. The DP master handles Multiplayer server discovery/registration; it does not relay
+gameplay traffic.
 
-**CO-OP is a separate path from master-server discovery.** The reference client contains a
-`CL_CoOpSendConnectRequest` path and a `coop` component. The current Open-IW5 source has no
-corresponding `coop` module or `startPrivateListen` command implementation. The
-[reference IW5-Mod feature list](https://forum.alterware.dev/t/iw5-mod-feature-list/276) and
-[Special Ops connection guide](https://forum.alterware.dev/t/iw5-singleplayer-spec-ops-mp-private-match-guide/1068)
-describe a private-listen/direct-connect workflow, but those instructions are not evidence that
-the same workflow works in Open-IW5.
+This statement is specifically about the DP master server. It does **not** prove that Special Ops
+co-op has no Steam/party API dependency; that separate requirement remains unknown.
 
-The `[master] endpoint` setting redirects **Multiplayer server discovery / registration**. It
-does not relay gameplay traffic or implement the separate Singleplayer/Spec Ops peer-connection
-path.
+### Experimental Special Ops helper commands
+
+The client adds two SP-only convenience aliases:
+
+- `coop_listen` queues `startPrivateListen`.
+- `coop_join HOST_IPV4 [PORT]` validates the host IPv4 address and port, then queues
+  `startPrivateListen` followed by the engine-native `connect HOST_IPV4 PORT` command
+  (default port `27016`).
+
+These helpers automate the sequence described by the reference-client guide. They do not implement
+the missing co-op listen/party layer. The availability and effect of `startPrivateListen` in this
+runtime, and whether the separate Steam/party path is required, remain unverified. See
+[the LAN co-op runbook](COOP.md).
 
 LAN-relevant dvars that exist in the client include `net_port`, `net_ip`, `net_queryPort`,
 `sv_maxclients`, `sv_allowClientConsole`, `cl_connectionAttempts`, `cl_connectTimeout`,
 and the `net_socks*` proxy settings.
 
-**Runtime status:** solo Special Ops has been reported working smoothly. Two-client co-op remains
-unverified and is not implemented by the current client-side source.
+**Runtime status:** solo Special Ops has been reported working smoothly. The helper commands are
+experimental; two-client co-op remains unverified and the full reference co-op/party layer is not
+implemented in Open-IW5.
 
 ## What to test
 

@@ -33,7 +33,7 @@ result. Its downloadable artifact is named `open-iw5-client-win32`.
 | `[steam] api` path parsing | done | CONFIRMED — portable test suite; external DLL loading UNKNOWN at runtime |
 | In-game `~` console overlay | not implemented | Current `console` module captures/forwards engine output; it has no game-window key handler or overlay renderer |
 | Solo Special Ops | partially verified | Tester reports a solo Special Ops session runs smoothly; content/gametype path only |
-| Special Ops two-client co-op | not implemented / unverified | Current source has no `coop` module or `startPrivateListen` implementation; requires two-client runtime validation |
+| Special Ops LAN helper commands | experimental; runtime pending | `coop_listen` and `coop_join` queue the reference listen/direct-connect sequence; full co-op/party layer is not implemented; no DP master server is required for the direct-IP LAN attempt |
 | Minidump generation | implemented | One earlier unhandled SP exception wrote a dump; clean gameplay runs do not create minidumps by design |
 | Steam master-server DP protocol encoder/parser | done | CONFIRMED — portable protocol tests; live game interaction UNKNOWN |
 | Dedicated-server master heartbeat scheduling | implemented; schedule tests pass in portable suite | Uses the configured interval, completes the challenge response, and retries if no response arrives; live server registration still needs runtime verification |
