@@ -534,6 +534,21 @@ namespace
 		reinterpret_cast<void(__cdecl*)(int, int)>(0x48CDB0)(local_client_num, key);
 	}
 
+	void print_console(const std::string& text)
+	{
+		// CL_ConsolePrint is the engine's normal route into the native MP console.
+		reinterpret_cast<void(__cdecl*)(int, int, const char*, int, int, int)>(0x487B00)(
+			0, 0, text.c_str(), 0, 0, 0);
+
+		// Keep the companion output window and persistent console log in sync.
+		console::info("%s", text.c_str());
+	}
+
+	void* find_command(const char* name)
+	{
+		return reinterpret_cast<void*(__cdecl*)(const char*)>(0x545DA0)(name);
+	}
+
 	void __cdecl execute_line(const int local_client_num, const char* text)
 	{
 		if (!text || !*text) return;
@@ -545,9 +560,32 @@ namespace
 		}
 		if (line.empty()) return;
 
-		// The companion console is the diagnostic/output window, not a second command interpreter.
-		// Mirror the submitted line there, while the game executes it through its own command buffer.
-		console::info("] %s\n", line.c_str());
+		const auto name_end = line.find_first_of(" \t;");
+		const auto name = line.substr(0, name_end);
+		const auto starts_next_command = name_end != std::string::npos && line[name_end] == ';';
+		const auto has_args = name_end != std::string::npos &&
+			line.find_first_not_of(" \t", name_end) != std::string::npos && !starts_next_command;
+
+		// Retail MP compiled out the native console's unknown-command and dvar-query feedback.
+		if (!name.empty() && !starts_next_command && !find_command(name.c_str()))
+		{
+			const auto* dvar = game::native::Dvar_FindVar(name.c_str());
+			if (!dvar)
+			{
+				print_console(utils::string::va("Unknown command \"%s\"\n", name.c_str()));
+				return;
+			}
+
+			if (!has_args)
+			{
+				print_console(utils::string::va("\"%s\" is: \"%s^7\"\n",
+					dvar->name, value_string(dvar, dvar->current).c_str()));
+				return;
+			}
+		}
+
+		// Preserve native command echo while executing exactly once in the local command buffer.
+		print_console("] " + line + "\n");
 		command::execute(std::move(line));
 	}
 }
@@ -562,7 +600,7 @@ public:
 		// MW3 PC does not provide a useful local echo command; expose one for console smoke tests.
 		command::add("echo", [](const command::params& params)
 		{
-			console::info("%s\\n", params.join(1).c_str());
+			print_console(params.join(1) + "\n");
 		});
 
 		// Open the existing native console without the retail RCon and monkeytoy restrictions.
