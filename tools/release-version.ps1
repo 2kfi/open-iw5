@@ -17,7 +17,13 @@ function ConvertTo-ReleaseTag {
     }
 
     & git check-ref-format "refs/tags/$candidate"
-    if ($LASTEXITCODE -ne 0) {
+    $gitExitCode = $LASTEXITCODE
+    # The caller may deliberately catch a rejected candidate (for example, in
+    # validation tests). Do not let that expected native exit code leak out as
+    # the PowerShell script's process exit code.
+    $global:LASTEXITCODE = 0
+
+    if ($gitExitCode -ne 0) {
         throw "Invalid release identifier '$candidate': it is not a valid Git tag name."
     }
 
