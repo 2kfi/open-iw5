@@ -1,3 +1,6 @@
+// Portions of the native autocomplete and hint-box implementation are adapted from
+// V3nilla/IW5v, Copyright (c) 2019 Maurice Heumann; see docs/INGAME_CONSOLE.md
+// for the required MIT license and permission notice.
 #include <std_include.hpp>
 #include <loader/module_loader.hpp>
 
