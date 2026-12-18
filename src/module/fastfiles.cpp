@@ -158,19 +158,21 @@ private:
 	static void db_load_stub(game::native::XZoneInfo* zone_info, const unsigned int zone_count, const int sync)
 	{
 		const auto start = std::chrono::steady_clock::now();
-		startup_diagnostics::write(utils::string::va(
-			"DB_LoadXAssets begin: zone_count=%u sync=%d", zone_count, sync));
+		std::string zone_names;
 
 		for (unsigned int i = 0; i < zone_count; ++i)
 		{
 			if (zone_info[i].name)
 			{
 				console::info("Loading FastFile: %s (0x%X | 0x%X)\n", zone_info[i].name, zone_info[i].allocFlags, zone_info[i].freeFlags);
-				startup_diagnostics::write(utils::string::va(
-					"DB_LoadXAssets zone[%u]: %s alloc=0x%X free=0x%X",
-					i, zone_info[i].name, zone_info[i].allocFlags, zone_info[i].freeFlags));
+				if (!zone_names.empty()) zone_names += ", ";
+				zone_names += zone_info[i].name;
 			}
 		}
+
+		startup_diagnostics::write(utils::string::va(
+			"DB_LoadXAssets begin: zone_count=%u sync=%d zones=%s",
+			zone_count, sync, zone_names.c_str()));
 
 		db_load_stub_client(zone_info, zone_count, sync);
 
