@@ -559,6 +559,12 @@ public:
 	{
 		if (!game::is_mp()) return;
 
+		// MW3 PC does not provide a useful local echo command; expose one for console smoke tests.
+		command::add("echo", [](const command::params& params)
+		{
+			console::info("%s\\n", params.join(1).c_str());
+		});
+
 		// Open the existing native console without the retail RCon and monkeytoy restrictions.
 		utils::hook(0x48D45C, 0x48D47Bu, HOOK_JUMP).install()->quick();
 		utils::hook(0x48D1C6, 0x48D207u, HOOK_JUMP).install()->quick();
