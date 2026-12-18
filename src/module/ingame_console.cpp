@@ -611,10 +611,21 @@ public:
 				game::native::Dvar_SetFromStringByName("monkeytoy", "0");
 			}
 
+			const auto current_value = [](const game::native::dvar_t* dvar) -> int
+			{
+				if (!dvar) return -1;
+				return dvar->type == game::native::DVAR_TYPE_BOOL
+					? (dvar->current.enabled ? 1 : 0)
+					: dvar->current.integer;
+			};
+			const auto describe = [](const int value) -> const char*
+			{
+				return value < 0 ? "unavailable" : (value == 0 ? "0" : "1");
+			};
 			startup_diagnostics::write(utils::string::va(
 				"SP native console policy: developer=%s, monkeytoy=%s; native grave/tilde key path unchanged",
-				has_developer ? "enabled" : "dvar unavailable",
-				has_monkeytoy ? "disabled" : "dvar unavailable"));
+				describe(current_value(game::native::Dvar_FindVar("developer"))),
+				describe(current_value(game::native::Dvar_FindVar("monkeytoy")))));
 			return;
 		}
 
@@ -645,7 +656,7 @@ public:
 		utils::hook(0x48D42F, &console_key_stub, HOOK_CALL).install()->quick();
 
 		startup_diagnostics::write(
-			"Native MP console enabled: local command execution, Tab completion, command/dvar hints, and companion command echo");
+			"Native MP console enabled: native grave/tilde toggle retained; RCon and monkeytoy gates bypassed; local commands, Tab completion, hints, and companion output restored");
 	}
 };
 
