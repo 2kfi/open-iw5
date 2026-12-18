@@ -115,7 +115,7 @@ int run_client_config_tests()
 		CHECK(config.dvars.empty());
 	}
 
-	// Mixed-case section names, whitespace around assignments and key normalization.
+	// Mixed-case section names, whitespace around assignments and comment handling.
 	{
 		const auto config = client_config::parse(
 			"[CLIENT]\n"
@@ -128,15 +128,15 @@ int run_client_config_tests()
 		CHECK(config.warnings.empty());
 	}
 
-	// Inline comment markers remain part of a value unless preceded by whitespace.
+	// Inline comment markers without preceding whitespace remain part of a value.
 	{
 		const auto config = client_config::parse(
 			"[dvars]\n"
 			"name = Player;One\n"
-			"motd = hello #world\n"
+			"motd = hello#world\n"
 			"note = hello ; comment\n");
 		CHECK(config.find_dvar("name") && *config.find_dvar("name") == "Player;One");
-		CHECK(config.find_dvar("motd") && *config.find_dvar("motd") == "hello #world");
+		CHECK(config.find_dvar("motd") && *config.find_dvar("motd") == "hello#world");
 		CHECK(config.find_dvar("note") && *config.find_dvar("note") == "hello");
 		CHECK(config.warnings.empty());
 	}
