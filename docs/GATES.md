@@ -117,8 +117,9 @@ stalls, capture `console_sp.log`; the root cause is not yet established.
 6. Confirm both clients enter the same mission and can see each other in-game.
 
 The helper queues the reference workflow's startPrivateListen command on both clients, then
-the joiner runs the SP direct-IP connect command. startPrivateListen is native engine behavior
-documented by the reference guide; its availability in this client is still a runtime question.
+the joiner runs the engine's native SP connect command. The reference binary also has a separate
+coop component and CL_CoOpSendConnectRequest path that is not yet reproduced in Open-IW5.
+startPrivateListen availability must be confirmed in the current runtime.
 
 Expected: G2.2 passes only after two Open-IW5 clients join the same session and both players
 remain synchronized through gameplay. A solo Special Ops session is not sufficient evidence.
@@ -129,13 +130,13 @@ remain synchronized through gameplay. A solo Special Ops session is not sufficie
 2. On a second client, run `connect HOST_IPV4 27016` or `coop_join HOST_IPV4`.
 3. Confirm the joiner reaches the host's session.
 
-The SP-only command bridge uses the engine address parser and connection entry point from the
-reference client. The current implementation defaults to port `27016`; an explicit port can
-also be supplied. This is separate from `[master] endpoint`, which only controls Multiplayer
-server discovery and registration.
+The engine-native SP connect HOST_IPV4 PORT command already exists in the engine. The
+coop_join helper queues that command after startPrivateListen; its default port is 27016.
+This is separate from [master] endpoint, which only controls Multiplayer server discovery and
+registration.
 
 Expected: direct connection passes only when two Open-IW5 clients establish the same session.
-The connection bridge compiles, but its runtime behavior remains unverified until this test.
+The helper compiles, but the Special Ops listen/party behavior remains unverified until this test.
 
 ## Notes
 

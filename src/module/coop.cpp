@@ -44,52 +44,8 @@ public:
 	{
 		if (!game::is_sp()) return;
 
-		if (!game::native::NET_StringToAdr || !game::native::CL_ConnectFromAddress)
-		{
-			console::error("Special Ops co-op: Singleplayer connection functions are unavailable\n");
-			return;
-		}
-
-		command::add("connect", [](const command::params& params)
-		{
-			if (params.size() < 2 || params.size() > 3)
-			{
-				console::info("Usage: connect <IPv4-or-address> [port]\n");
-				return;
-			}
-
-			game::native::netadr_s address{};
-			if (!game::native::NET_StringToAdr(params.get(1), &address))
-			{
-				console::error("Unable to resolve co-op address '%s'\n", params.get(1));
-				return;
-			}
-
-			if (params.size() == 3)
-			{
-				unsigned short port = 0;
-				if (!parse_port(params.get(2), port))
-				{
-					console::error("Invalid connection port '%s' (expected 1-65535)\n", params.get(2));
-					return;
-				}
-				address.port = htons(port);
-			}
-			else if (address.port == 0)
-			{
-				address.port = htons(default_coop_port);
-			}
-
-			const auto* args = game::native::cmd_args;
-			if (!args || args->nesting < 0 || args->nesting >= 8)
-			{
-				console::error("Special Ops co-op: command context is unavailable\n");
-				return;
-			}
-
-			const auto controller_index = args->controllerIndex[args->nesting];
-			game::native::CL_ConnectFromAddress(controller_index, address);
-		});
+		// The SP engine already registers its native connect <ip> [port] command.
+		// Do not shadow it with another Cmd_AddCommandInternal handler.
 
 		command::add("coop_listen", [](const command::params& params)
 		{
@@ -100,7 +56,7 @@ public:
 				return;
 			}
 
-			console::info("Starting the Special Ops private listen path...\n");
+			console::info("Queueing the Special Ops private-listen command...\n");
 			command::execute("startPrivateListen");
 		});
 
@@ -127,12 +83,12 @@ public:
 
 			const auto sequence = std::format(
 				"startPrivateListen\nconnect {} {}\n", params.get(1), port);
-			console::info("Starting the Special Ops listen path, then connecting to %s:%u...\n",
+			console::info("Queueing the Special Ops listen/connect sequence for %s:%u...\n",
 				params.get(1), port);
 			command::execute(sequence);
 		});
 
-		console::info("Special Ops co-op bridge registered (SP only)\n");
+		console::info("Special Ops workflow helpers registered (SP only)\n");
 	}
 };
 

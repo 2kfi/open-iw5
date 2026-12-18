@@ -200,13 +200,6 @@ namespace game
 		typedef unsigned int (*LiveStorage_GetPersistentDataDefFormatChecksum_t)();
 		extern LiveStorage_GetPersistentDataDefFormatChecksum_t LiveStorage_GetPersistentDataDefFormatChecksum;
 
-		// Singleplayer peer connection helpers. These entry points are not present in MP.
-		typedef bool (*NET_StringToAdr_t)(const char* address, netadr_s* out);
-		extern NET_StringToAdr_t NET_StringToAdr;
-
-		typedef void (*CL_ConnectFromAddress_t)(int controllerIndex, netadr_s address);
-		extern CL_ConnectFromAddress_t CL_ConnectFromAddress;
-
 		typedef void (*SV_DirectConnect_t)(netadr_s from);
 		extern SV_DirectConnect_t SV_DirectConnect;
 

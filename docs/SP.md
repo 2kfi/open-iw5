@@ -89,28 +89,21 @@ specialops = 1
 is no `Sys_ShowConsole` symbol in the binary — do not look for one. open-iw5 opens the console by
 engine address (`0x470AF0` for SP, `0x5CF590` for MP in the retail images), in both modes.
 
-**IMPLEMENTED (runtime pending)** — the client now registers a Singleplayer-only `connect`
-command. It parses the address with the engine's `NET_StringToAdr` routine and starts the
-connection through `CL_ConnectFromAddress`, using the active controller index. The call sites
-were verified in the supplied reference executable; the two-client result is not yet verified.
+**CONFIRMED (static)** — the SP engine already has a native `connect <ip> [port]` command. The
+reference binary's handler resolves the address and calls the engine's connection routine. This
+project does not override that command.
 
-```
-connect 192.168.1.10 27016
-```
+**EXPERIMENTAL (runtime pending)** — the client adds two SP-only convenience commands:
 
-The default port is `27016` when the address does not specify one. An explicit port can be
-supplied as a separate argument, matching the Special Ops peer-connection workflow. The
-Multiplayer path is unchanged.
+- `coop_listen` queues `startPrivateListen`.
+- `coop_join HOST_IPV4 [PORT]` validates a numeric IPv4 address and queues
+  `startPrivateListen` followed by the native `connect HOST_IPV4 PORT` command (default port
+  `27016`).
 
-**IMPLEMENTED (runtime pending)** — the SP-only helper commands are:
-
-- `coop_listen` — queues the engine's `startPrivateListen` command after the host has entered a
-  Private Online Match and selected a mission.
-- `coop_join HOST_IPV4 [PORT]` — queues `startPrivateListen` followed by `connect HOST_IPV4 PORT`.
-  The default peer port is `27016`.
-
-The presence and behavior of `startPrivateListen` in the current runtime, and a real two-client
-Special Ops session, still need Windows testing. See [the co-op runbook](COOP.md).
+These helpers do not implement the missing co-op listen/party layer. The reference binary contains
+a `coop` component and a `CL_CoOpSendConnectRequest` wrapper, but their exact runtime behavior has
+not yet been reproduced in Open-IW5. A two-client Special Ops test is still required.
+See [the co-op runbook](COOP.md).
 
 LAN-relevant dvars that do exist in the client: `net_port`, `net_ip`, `net_queryPort`,
 `sv_maxclients`, `sv_allowClientConsole`, `cl_connectionAttempts`, `cl_connectTimeout`, and the
