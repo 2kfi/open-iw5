@@ -377,7 +377,7 @@ private:
 		const auto key_brush = CreateSolidBrush(RGB(255, 0, 255));
 		FillRect(dc, &client, key_brush);
 		DeleteObject(key_brush);
-		const auto requested_panel_height = client.bottom * 55 / 100;
+		const auto requested_panel_height = static_cast<int>(client.bottom) * 55 / 100;
 		const auto panel_height = std::min(520, std::max(160, requested_panel_height));
 		RECT panel{0, 0, client.right, panel_height};
 		const auto panel_brush = CreateSolidBrush(RGB(18, 23, 30));
