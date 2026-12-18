@@ -651,6 +651,13 @@ public:
 		startup_diagnostics::write(
 			"Native MP console enabled: native grave/tilde toggle retained; RCon and monkeytoy gates bypassed; local commands, Tab completion, hints, and companion output restored");
 	}
+
+	void pre_destroy() override
+	{
+		// Remove the MinHook detour while MinHook is still initialized, before the
+		// utility's process-wide MinHook teardown runs.
+		console_print_detour.clear();
+	}
 };
 
 REGISTER_MODULE(ingame_console)
