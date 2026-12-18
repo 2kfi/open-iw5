@@ -27,6 +27,8 @@ namespace
 	using game::native::dvar_t;
 	using game::native::DvarValue;
 
+	utils::hook::detour console_print_detour;
+
 // g_consoleField (field_t 0xB3C518): cursor +0, fixed prefix length +4 (Backspace stops there; 0 here), scroll +8,
 	// buffer +0x1C
 	constexpr DWORD console_field_addr = 0xB3C518;
@@ -535,14 +537,26 @@ namespace
 		reinterpret_cast<void(__cdecl*)(int, int)>(0x48CDB0)(local_client_num, key);
 	}
 
+	void __cdecl console_print_stub(const int local_client_num, const int channel, const char* text,
+		const int duration, const int pixel_width, const int flags)
+	{
+		// Preserve the engine's in-game console rendering, then mirror the same text to the
+		// companion system console and persistent log. The mirror uses Conbuf_AppendText,
+		// not CL_ConsolePrint, so this does not recurse.
+		console_print_detour.invoke<void>(
+			local_client_num, channel, text, duration, pixel_width, flags);
+
+		if (text && *text)
+		{
+			console::info("%s", text);
+		}
+	}
+
 	void print_console(const std::string& text)
 	{
-		// CL_ConsolePrint is the engine's normal route into the native MP console.
+		// All native MP console output is mirrored by console_print_stub.
 		reinterpret_cast<void(__cdecl*)(int, int, const char*, int, int, int)>(0x487B00)(
 			0, 0, text.c_str(), 0, 0, 0);
-
-		// Keep the companion output window and persistent console log in sync.
-		console::info("%s", text.c_str());
 	}
 
 	void* find_command(const char* name)
@@ -661,6 +675,9 @@ public:
 		{
 			print_console(params.join(1) + "\n");
 		});
+
+		// Mirror all native in-game console output to the companion console/log.
+		console_print_detour.create(0x487B00, &console_print_stub);
 
 		// Open the existing native console without the retail RCon and monkeytoy restrictions.
 		utils::hook(0x48D45C, 0x48D47Bu, HOOK_JUMP).install()->quick();
