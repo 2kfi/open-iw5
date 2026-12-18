@@ -28,9 +28,9 @@ namespace
 	bool format_at(const std::uint8_t* module, const std::size_t module_size, const std::uint32_t module_base,
 	               const std::uint32_t address)
 	{
-		if (address < module_base) return false;
+		if (!module || address < module_base) return false;
 		const auto offset = static_cast<std::size_t>(address - module_base);
-		if (offset + std::strlen(FORMAT_STRING) + 1 > module_size) return false;
+		if (offset > module_size || std::strlen(FORMAT_STRING) + 1 > module_size - offset) return false;
 		return std::memcmp(module + offset, FORMAT_STRING, std::strlen(FORMAT_STRING) + 1) == 0;
 	}
 }
@@ -39,24 +39,26 @@ namespace master_endpoint
 {
 	bool is_dotted_quad(const std::string& text)
 	{
-		std::size_t parts = 0;
+		std::size_t parts = 1;
 		std::size_t digits = 0;
+		unsigned octet = 0;
 		for (const char c : text)
 		{
 			if (c == '.')
 			{
-				if (digits == 0 || digits > 3) return false;
-				parts++;
+				if (digits == 0 || digits > 3 || octet > 255 || parts >= 4) return false;
+				++parts;
 				digits = 0;
+				octet = 0;
 				continue;
 			}
 			if (c < '0' || c > '9') return false;
-			digits++;
+			if (++digits > 3) return false;
+			octet = octet * 10 + static_cast<unsigned>(c - '0');
+			if (octet > 255) return false;
 		}
-		if (digits == 0 || digits > 3) return false;
-		return parts == 3;
+		return parts == 4 && digits > 0 && digits <= 3 && octet <= 255;
 	}
-
 	bool find(const std::uint8_t* image, const std::size_t size, const std::uint8_t* module,
 	          const std::size_t module_size, const std::uint32_t module_base, site& out)
 	{

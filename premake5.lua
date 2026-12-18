@@ -121,7 +121,7 @@ workspace "open-iw5"
 
 		dependencies.imports()
 
-	project "open-iw5-config-tests"
+	project "open-iw5-tests"
 		kind "ConsoleApp"
 		language "C++"
 		cppdialect "C++20"
