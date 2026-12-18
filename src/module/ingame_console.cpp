@@ -590,11 +590,34 @@ namespace
 	}
 }
 
-class mp_ingame_console final : public module
+class ingame_console final : public module
 {
 public:
 	void post_load() override
 	{
+		// SP uses a different reconstructed image. Enable its existing native developer-console
+		// policy dvars, but do not apply any Multiplayer-only address patches to that image.
+		if (game::is_sp())
+		{
+			const auto has_developer = game::native::Dvar_FindVar("developer") != nullptr;
+			const auto has_monkeytoy = game::native::Dvar_FindVar("monkeytoy") != nullptr;
+
+			if (has_developer)
+			{
+				game::native::Dvar_SetIntByName("developer", 1);
+			}
+			if (has_monkeytoy)
+			{
+				game::native::Dvar_SetIntByName("monkeytoy", 0);
+			}
+
+			startup_diagnostics::write(utils::string::va(
+				"SP native console policy: developer=%s, monkeytoy=%s; native grave/tilde key path unchanged",
+				has_developer ? "enabled" : "dvar unavailable",
+				has_monkeytoy ? "disabled" : "dvar unavailable"));
+			return;
+		}
+
 		if (!game::is_mp()) return;
 
 		// MW3 PC does not provide a useful local echo command; expose one for console smoke tests.
@@ -626,4 +649,4 @@ public:
 	}
 };
 
-REGISTER_MODULE(mp_ingame_console)
+REGISTER_MODULE(ingame_console)
