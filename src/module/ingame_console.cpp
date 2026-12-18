@@ -7,7 +7,6 @@
 #include "game/game.hpp"
 #include "command.hpp"
 #include "console.hpp"
-#include "scheduler.hpp"
 
 #include <utils/hook.hpp>
 #include <utils/startup_diagnostics.hpp>
@@ -610,61 +609,13 @@ class ingame_console final : public module
 public:
 	void post_load() override
 	{
-		// SP uses a different reconstructed image. Its dvars are not necessarily registered
-		// until the engine entry point starts, which runs after module post-load. Wait on the
-		// game thread instead of trying to set them too early. No MP addresses are used here.
+		// The stock SP executable does not expose the MP native-console path. Do not
+		// write unrelated dvars or apply MP-only addresses to the SP image; a real SP
+		// implementation requires a separate port of the missing native console path.
 		if (game::is_sp())
 		{
 			startup_diagnostics::write(
-				"SP native console: waiting for engine dvar registration before enabling developer=1 and monkeytoy=0");
-
-			auto attempts = 0;
-			scheduler::schedule([attempts]() mutable
-			{
-				const auto current_value = [](const game::native::dvar_t* dvar) -> int
-				{
-					if (!dvar) return -1;
-					return dvar->type == game::native::DVAR_TYPE_BOOL
-						? (dvar->current.enabled ? 1 : 0)
-						: dvar->current.integer;
-				};
-
-				const auto* developer = game::native::Dvar_FindVar("developer");
-				const auto* monkeytoy = game::native::Dvar_FindVar("monkeytoy");
-
-				if (developer && current_value(developer) != 1)
-				{
-					game::native::Dvar_SetFromStringByName("developer", "1");
-				}
-				if (monkeytoy && current_value(monkeytoy) != 0)
-				{
-					game::native::Dvar_SetFromStringByName("monkeytoy", "0");
-				}
-
-				const auto developer_value = current_value(game::native::Dvar_FindVar("developer"));
-				const auto monkeytoy_value = current_value(game::native::Dvar_FindVar("monkeytoy"));
-
-				if (developer_value == 1 && monkeytoy_value == 0)
-				{
-					startup_diagnostics::write(
-						"SP native console policy applied on the game thread: developer=1, monkeytoy=0; no MP patches applied");
-					return true;
-				}
-
-				if (++attempts >= 200)
-				{
-					const auto describe = [](const int value) -> const char*
-					{
-						return value < 0 ? "unavailable" : (value == 0 ? "0" : "1");
-					};
-				startup_diagnostics::write(utils::string::va(
-						"SP native console policy could not be verified after 200 game-thread checks: developer=%s, monkeytoy=%s",
-						describe(developer_value), describe(monkeytoy_value)));
-					return true;
-				}
-
-				return false;
-			}, scheduler::pipeline::main, 100ms);
+				"SP native in-game console is not implemented: stock SP image has no verified console-toggle path; no MP patches applied");
 			return;
 		}
 
