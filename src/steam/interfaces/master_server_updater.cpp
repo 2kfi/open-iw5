@@ -106,8 +106,7 @@ namespace steam
 
 			for (auto& current : this->masters_)
 			{
-				const auto never_sent = current.last_heartbeat.time_since_epoch().count() == 0;
-				if (!never_sent && now - current.last_heartbeat < interval) continue;
+				if (!current.heartbeat.due(now, interval)) continue;
 
 				this->pending_packet_ = master_server_protocol::heartbeat_packet();
 				this->pending_ip_ = current.ip;
@@ -135,7 +134,7 @@ namespace steam
 		{
 			if (current.address != this->pending_master_address_) continue;
 
-			current.last_heartbeat = sent_at;
+			current.heartbeat.mark_sent(sent_at);
 			if (this->pending_heartbeat_)
 			{
 				current.registered = false;
@@ -214,7 +213,7 @@ namespace steam
 		{
 			current.registered = false;
 			current.challenge.clear();
-			current.last_heartbeat = {};
+			current.heartbeat.reset();
 		}
 	}
 

@@ -3,6 +3,7 @@
 int run_client_config_tests();
 int run_master_endpoint_tests();
 int run_master_server_protocol_tests();
+int run_master_heartbeat_schedule_tests();
 
 int main()
 {
@@ -11,6 +12,7 @@ int main()
 	failures += run_client_config_tests();
 	failures += run_master_endpoint_tests();
 	failures += run_master_server_protocol_tests();
+	failures += run_master_heartbeat_schedule_tests();
 
 	if (failures == 0)
 	{

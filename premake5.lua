@@ -133,6 +133,8 @@ workspace "open-iw5"
 			"./tests/client_config_tests.cpp",
 			"./tests/master_endpoint_tests.cpp",
 			"./tests/master_server_protocol_tests.cpp",
+			"./tests/master_heartbeat_schedule_tests.cpp",
+			"./src/steam/master_server_heartbeat.hpp",
 			"./src/utils/client_config.cpp",
 			"./src/utils/client_config.hpp",
 			"./src/utils/master_endpoint.cpp",

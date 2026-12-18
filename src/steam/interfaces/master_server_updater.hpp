@@ -1,11 +1,11 @@
 #pragma once
 
-#include <chrono>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include "master_server_protocol.hpp"
+#include "master_server_heartbeat.hpp"
 
 namespace steam
 {
@@ -45,7 +45,7 @@ namespace steam
 			unsigned int ip{};
 			unsigned short port{};
 			std::string challenge{};
-			std::chrono::steady_clock::time_point last_heartbeat{};
+			master_heartbeat_schedule heartbeat{};
 			bool registered{false};
 		};
 
