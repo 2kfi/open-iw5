@@ -13,6 +13,10 @@ The diagnostic paths are relative to the directory containing `open-iw5.exe`:
 - `minidumps/open-iw5-<mode>-<pid>-<timestamp>.dmp` — a Windows minidump written when the
   process reaches Open-IW5's unhandled-exception filter.
 
+A minidump is **not** a session log. A normal exit or a successful gameplay session does not create
+one. No new dump after a clean Singleplayer or Multiplayer run is expected; an older dump belongs
+to the earlier process ID and timestamp shown in its filename.
+
 The log records the process working directory and command line. This matters because
 `iw5mp_server.exe` is loaded from the **working directory**, while the diagnostic files are
 written beside `open-iw5.exe`.
@@ -67,6 +71,23 @@ During shutdown, the log records entry into the ExitProcess hook, each module te
 scheduler-worker stop/join, console-runner cancellation/join, and return from the engine entry
 point when that path is used. A missing marker narrows down which shutdown path was not reached.
 
+
+## Runtime loading traces
+
+The startup log records the duration of every module `post_load` callback. Each callback has a
+started and completed line with its module type name, so a slow module can be identified instead of
+treating the entire `module_post_load` stage as one opaque delay.
+
+The fastfile hook records each `DB_LoadXAssets` call, the requested zone names, the engine's
+`sync` argument, and the time until that call returns. It also records asset lookups that take
+longer than 100 ms. This helps identify whether a visible pause coincides with a slow synchronous
+asset request or with another module.
+
+The `DB_LoadXAssets` duration is the time spent inside that call only. If the engine schedules
+work asynchronously, the return time does not represent completion of the background load. The
+`engine_entry_point` marker also means that control is being handed to the engine; it is not a
+marker that a map has finished loading. Use the engine's `console_sp.log` / `console_mp.log`
+alongside these traces when measuring map readiness.
 
 ## Debug and Release client packages
 

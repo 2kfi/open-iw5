@@ -45,18 +45,56 @@ bool module_loader::post_load()
 	if (handled || !modules_) return true;
 	handled = true;
 
+	const auto total_start = std::chrono::steady_clock::now();
+	const auto module_count = modules_->size();
+	startup_diagnostics::write(utils::string::va(
+		"Module post-load started (%zu modules)", module_count));
+
 	try
 	{
-		for (const auto& module_ : *modules_)
+		for (std::size_t i = 0; i < module_count; ++i)
 		{
-			module_->post_load();
+			const auto& module_ = (*modules_)[i];
+			const auto module_name = typeid(*module_).name();
+			const auto start = std::chrono::steady_clock::now();
+			startup_diagnostics::write(utils::string::va(
+				"Module post-load callback %zu/%zu (%s) started", i + 1, module_count, module_name));
+
+			try
+			{
+				module_->post_load();
+			}
+			catch (...)
+			{
+				const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+					std::chrono::steady_clock::now() - start).count();
+				startup_diagnostics::write(utils::string::va(
+					"Module post-load callback %zu/%zu (%s) threw after %lld ms",
+					i + 1, module_count, module_name, static_cast<long long>(elapsed)));
+				throw;
+			}
+
+			const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+				std::chrono::steady_clock::now() - start).count();
+			startup_diagnostics::write(utils::string::va(
+				"Module post-load callback %zu/%zu (%s) completed (%lld ms)",
+				i + 1, module_count, module_name, static_cast<long long>(elapsed)));
 		}
 	}
 	catch (premature_shutdown_trigger&)
 	{
+		const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+			std::chrono::steady_clock::now() - total_start).count();
+		startup_diagnostics::write(utils::string::va(
+			"Module post-load interrupted after %lld ms", static_cast<long long>(elapsed)));
 		return false;
 	}
 
+	const auto total_elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+		std::chrono::steady_clock::now() - total_start).count();
+	startup_diagnostics::write(utils::string::va(
+		"Module post-load completed (%zu modules, total=%lld ms)",
+		module_count, static_cast<long long>(total_elapsed)));
 	return true;
 }
 
