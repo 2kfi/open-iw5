@@ -30,7 +30,8 @@ result. Its downloadable artifact is named `open-iw5-client-win32`.
 | `[client] gametype` parsing | implemented | CONFIRMED — parser tests and engine code references; in-game effect UNKNOWN |
 | `[client] connect` parsing | implemented | CONFIRMED — parser tests and engine command reference; in-game connection UNKNOWN |
 | `[master] endpoint` parsing and patch scanner | done | CONFIRMED — portable scanner tests against the supplied binary; in-game server listing UNKNOWN |
-| `[steam] api` path parsing | done | CONFIRMED — portable test suite; external DLL loading UNKNOWN at runtime || In-game `~` console overlay | not implemented | Current `console` module captures/forwards engine output; it has no game-window key handler or overlay renderer |
+| `[steam] api` path parsing | done | CONFIRMED — portable test suite; external DLL loading UNKNOWN at runtime |
+| In-game `~` console overlay | not implemented | Current `console` module captures/forwards engine output; it has no game-window key handler or overlay renderer | In-game `~` console overlay | not implemented | Current `console` module captures/forwards engine output; it has no game-window key handler or overlay renderer |
 | Solo Special Ops | partially verified | Tester reports a solo Special Ops session runs smoothly; content/gametype path only |
 | Special Ops two-client co-op | not implemented / unverified | Current source has no `coop` module or `startPrivateListen` implementation; requires two-client runtime validation |
 | Minidump generation | implemented | One earlier unhandled SP exception wrote a dump; clean gameplay runs do not create minidumps by design |
