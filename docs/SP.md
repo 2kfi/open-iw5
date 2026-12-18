@@ -82,37 +82,56 @@ to be set, and whether it has to be set before the filesystem initializes. It ca
 specialops = 1
 ```
 
-## The console in singleplayer
+## Console, LAN and co-op status
 
-**CONFIRMED** — the SP build has the developer console: it writes `console_sp.log`, it has the
-`con_*` dvars, and the engine tells the player to *"press shift+tilde to open full console"*. There
-is no `Sys_ShowConsole` symbol in the binary — do not look for one. open-iw5 opens the console by
-engine address (`0x470AF0` for SP, `0x5CF590` for MP in the retail images), in both modes.
+The SP engine image contains `console_sp.log`, the `con_*` dvars, and the hint string
+*"press shift+tilde to open full console"*. That is static evidence about the engine build; it is
+not proof that Open-IW5 currently exposes a usable in-game console.
 
-**CONFIRMED (static)** — the SP engine already has a native `connect <ip> [port]` command. The
-reference binary's handler resolves the address and calls the engine's connection routine. This
-project does not override that command.
+The current `src/module/console.cpp` is an engine-output bridge: it captures console text and
+forwards it to the engine's console buffer. It does **not** install a `~` / `VK_OEM_3` input
+handler or render a game-overlay console. The reference client binary has separate
+`mp_ingame_console` and `coop` components; those are not implemented by the current Open-IW5
+source. A key binding alone would not supply the missing overlay.
 
-**EXPERIMENTAL (runtime pending)** — the client adds two SP-only convenience commands:
+For Singleplayer, the engine's own hint says **Shift+tilde**. That path still needs a Windows
+runtime test on this client. The Multiplayer in-game console overlay is not implemented here.
+
+**CONFIRMED (static)** — the SP engine has a native `connect HOST_IPV4 [PORT]` command. The
+client's `[client] connect` option can queue a direct-IP connection attempt at startup. A direct
+connect command does not itself create a Special Ops co-op listen/party session.
+
+### Direct LAN connection does not require the DP master server
+
+For a direct-IP LAN attempt, use the host PC's LAN IPv4 address. You do **not** need to run
+`2kfi/master-server` or `dpmaster`, configure `[master] endpoint`, or use the Multiplayer
+server browser. The DP master handles Multiplayer server discovery/registration; it does not relay
+gameplay traffic.
+
+This statement is specifically about the DP master server. It does **not** prove that Special Ops
+co-op has no Steam/party API dependency; that separate requirement remains unknown.
+
+### Experimental Special Ops helper commands
+
+The client adds two SP-only convenience aliases:
 
 - `coop_listen` queues `startPrivateListen`.
-- `coop_join HOST_IPV4 [PORT]` validates a numeric IPv4 address and queues
-  `startPrivateListen` followed by the native `connect HOST_IPV4 PORT` command (default port
-  `27016`).
+- `coop_join HOST_IPV4 [PORT]` validates the host IPv4 address and port, then queues
+  `startPrivateListen` followed by the engine-native `connect HOST_IPV4 PORT` command
+  (default port `27016`).
 
-These helpers do not implement the missing co-op listen/party layer. The reference binary contains
-a `coop` component and a `CL_CoOpSendConnectRequest` wrapper, but their exact runtime behavior has
-not yet been reproduced in Open-IW5. A two-client Special Ops test is still required.
-See [the co-op runbook](COOP.md).
+These helpers automate the sequence described by the reference-client guide. They do not implement
+the missing co-op listen/party layer. The availability and effect of `startPrivateListen` in this
+runtime, and whether the separate Steam/party path is required, remain unverified. See
+[the LAN co-op runbook](COOP.md).
 
-LAN-relevant dvars that do exist in the client: `net_port`, `net_ip`, `net_queryPort`,
-`sv_maxclients`, `sv_allowClientConsole`, `cl_connectionAttempts`, `cl_connectTimeout`, and the
-`net_socks*` proxy settings. There is no `net_maxclients`, `sv_lan` or `dedicated` dvar in the
-client.
+LAN-relevant dvars that exist in the client include `net_port`, `net_ip`, `net_queryPort`,
+`sv_maxclients`, `sv_allowClientConsole`, `cl_connectionAttempts`, `cl_connectTimeout`,
+and the `net_socks*` proxy settings.
 
-**UNKNOWN** — whether a Special Ops co-op session can be joined over a LAN address, or only through
-the Steam/party path (`CL_CoOpSendConnectRequest`) with `[steam] api` pointing at SAPIE. That needs
-two clients.
+**Runtime status:** solo Special Ops has been reported working smoothly. The helper commands are
+experimental; two-client co-op remains unverified and the full reference co-op/party layer is not
+implemented in Open-IW5.
 
 ## What to test
 

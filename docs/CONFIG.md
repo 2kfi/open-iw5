@@ -136,16 +136,14 @@ unverified until it is exercised on Windows.
 connect = 192.168.1.10:27015
 ```
 
-The engine has a console `connect` command that takes an address and an optional port, so this key
-queues that command after startup. The address can be written as `ip`, `ip:port` or `ip port`. It
-is the way to reach a LAN server without the launcher.
+The engine has a console `connect` command that takes an address and an optional port. This key
+queues that command after startup; `ip`, `ip:port` and `ip port` are accepted. The config parser
+converts `ip:port` into the engine's space-separated `connect ip port` syntax.
 
-The same command can be typed in the console the client opens:
-
-```
-connect 192.168.1.10
-connect 192.168.1.10 27015
-```
+The current client does not yet implement the in-game `~` console overlay, so this setting is the
+available way to queue a one-shot direct connection without typing into an in-game console. It
+does not create a Special Ops co-op lobby or replace the co-op private-listen / peer-connection
+path.
 
 ## Gametype
 
@@ -187,6 +185,16 @@ list query.
   tested; `master_endpoint_scan.py` in `2kfi/iw5-toolkit` runs the same algorithm offline against
   a binary.
 - Without this key the client keeps the baked endpoint and behaves exactly as upstream.
+
+The dedicated server is a different story: `iw5mp_server.exe` has no baked endpoint at all; it
+takes the master address from the Steam master-server interface. The client redirects engine
+discovery and adds the same endpoint to its built-in updater so the dedicated server can register
+with the private master. The updater sends a heartbeat, answers the master's
+`getinfo <challenge>` with `infoResponse`, then repeats the heartbeat after the configured interval
+(default 30 seconds). Failed endpoint resolution is logged during startup.
+This setting is for Multiplayer server discovery and registration. It does not relay match
+traffic and it does not enable Singleplayer / Spec Ops co-op; those use a separate peer or
+party connection path.
 
 The dedicated server is a different story: `iw5mp_server.exe` has no baked endpoint at all, it
 takes the master address from the Steam master-server interface. That interface used to be a stub,

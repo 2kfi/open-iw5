@@ -91,7 +91,6 @@ namespace game
 		LiveStorage_GetPersistentDataDefVersion_t LiveStorage_GetPersistentDataDefVersion;
 		LiveStorage_GetPersistentDataDefFormatChecksum_t LiveStorage_GetPersistentDataDefFormatChecksum;
 
-
 		SV_DirectConnect_t SV_DirectConnect;
 		SV_ClientEnterWorld_t SV_ClientEnterWorld;
 		SV_Cmd_TokenizeString_t SV_Cmd_TokenizeString;

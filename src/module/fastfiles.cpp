@@ -8,6 +8,9 @@
 #include <utils/hook.hpp>
 #include <utils/io.hpp>
 #include <utils/string.hpp>
+#include <utils/startup_diagnostics.hpp>
+
+#include <chrono>
 
 namespace
 {
@@ -72,6 +75,10 @@ namespace
 				name,
 				game::native::g_assetNames[type]
 			);
+			startup_diagnostics::write(utils::string::va(
+				"Slow asset lookup: elapsed_ms=%d type=%s name=%s result=%s",
+				diff, game::native::g_assetNames[type], name,
+				result.data == nullptr ? "missing" : "found"));
 		}
 
 		return result;
@@ -150,15 +157,30 @@ public:
 private:
 	static void db_load_stub(game::native::XZoneInfo* zone_info, const unsigned int zone_count, const int sync)
 	{
+		const auto start = std::chrono::steady_clock::now();
+		std::string zone_names;
+
 		for (unsigned int i = 0; i < zone_count; ++i)
 		{
 			if (zone_info[i].name)
 			{
 				console::info("Loading FastFile: %s (0x%X | 0x%X)\n", zone_info[i].name, zone_info[i].allocFlags, zone_info[i].freeFlags);
+				if (!zone_names.empty()) zone_names += ", ";
+				zone_names += zone_info[i].name;
 			}
 		}
 
-		return db_load_stub_client(zone_info, zone_count, sync);
+		startup_diagnostics::write(utils::string::va(
+			"DB_LoadXAssets begin: zone_count=%u sync=%d zones=%s",
+			zone_count, sync, zone_names.c_str()));
+
+		db_load_stub_client(zone_info, zone_count, sync);
+
+		const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+			std::chrono::steady_clock::now() - start).count();
+		startup_diagnostics::write(utils::string::va(
+			"DB_LoadXAssets returned: zone_count=%u sync=%d call_elapsed_ms=%lld",
+			zone_count, sync, static_cast<long long>(elapsed)));
 	}
 };
 

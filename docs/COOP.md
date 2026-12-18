@@ -1,48 +1,76 @@
-# Special Ops co-op workflow helpers
+# Special Ops co-op over a local LAN
 
-Open-IW5 adds two Singleplayer-only convenience commands for the documented Special Ops peer workflow.
-They do not implement a new networking protocol, create a listen socket, or use the Multiplayer
-master server as a relay.
+## No master server setup is required
+
+For a direct-IP LAN attempt, the joining client connects to the host PC's LAN IPv4 address.
+You do **not** need to install or run `2kfi/master-server` or `dpmaster`, configure
+`[master] endpoint`, or use a public server browser.
+
+The DP master server is for Multiplayer server discovery and registration. It does not relay
+gameplay traffic and is not part of this direct Singleplayer peer-connection sequence.
+
+This only rules out the DP master server. It does **not** establish whether the separate Steam/party
+API is required by Special Ops co-op; that remains unverified.
 
 ## Before connecting
 
-Both players need the same working MW3 content and compatible Open-IW5 builds. Special Ops content
-must be reachable through the normal fs_basepath / fs_game paths.
-
-The reference IW5-Mod guide describes a Private Online Match lobby, mission selection, then
-startPrivateListen on both clients. The joining client follows it with the engine's native
-connect HOST_IP 27016 command. The current client already has a native Singleplayer connect
-command; Open-IW5 deliberately does not override it.
+- Put both PCs on the same local network.
+- Use compatible Open-IW5 builds and matching MW3 / Special Ops content.
+- Make sure the Special Ops content is reachable through the normal `fs_basepath` / `fs_game`
+  paths on both PCs.
+- Configure `g_gametype = so_survival` for Singleplayer before loading the mission.
 
 ## Host
 
-1. Start Singleplayer and enter the Private Online Match flow.
-2. Select the Special Ops mission.
-3. Open the in-game console and run coop_listen.
+1. Start Open-IW5 in Singleplayer.
+2. Enter the Private Online Match flow and select the Special Ops mission.
+3. Open the in-game console and run:
 
-This queues startPrivateListen through the engine command buffer.
+   ```text
+   coop_listen
+   ```
+
+The helper queues the reference workflow's `startPrivateListen` command.
 
 ## Joining client
 
-1. Start Singleplayer and enter the appropriate Private Online Match flow.
-2. Select the same mission.
-3. Open the in-game console and run coop_join 192.168.1.10.
+1. Start Open-IW5 in Singleplayer.
+2. Enter the Private Online Match flow and select the same mission.
+3. Open the in-game console and run:
 
-Replace the example with the host's LAN IPv4 address. The default port is 27016.
-An alternate port can be supplied with coop_join 192.168.1.10 27016.
+   ```text
+   coop_join 192.168.1.50
+   ```
 
-coop_join queues the documented sequence: startPrivateListen, then the engine-native
-connect HOST_IPV4 PORT command.
+Replace `192.168.1.50` with the host PC's LAN IPv4 address. On Windows, find it with
+`ipconfig` and use the IPv4 address belonging to the adapter connected to the same LAN.
 
-## Verification status
+The helper's default port is `27016`. You can supply another port explicitly:
 
-The aliases compile, but this is not yet a confirmed co-op fix. The reference binary contains a
-coop component and a CL_CoOpSendConnectRequest wrapper; the current Open-IW5 source does not yet
-reproduce that client-side co-op layer. The availability and effect of startPrivateListen in the
-current runtime also need verification.
+```text
+coop_join 192.168.1.50 27016
+```
 
-Only a two-client Windows test can establish that the host actually listens, the joiner connects,
-both players enter the same mission, and the session remains synchronized.
+The equivalent engine command sequence documented by the reference-client guide is:
+
+```text
+startPrivateListen
+connect 192.168.1.50 27016
+```
+
+The joining client runs `startPrivateListen` before the native Singleplayer `connect` command.
+
+## What this does not prove
+
+The commands are experimental workflow aliases. They do not implement a new transport, the
+reference client's full co-op/party component, or a master-server relay.
+
+The availability and effect of `startPrivateListen` in the current Open-IW5 runtime have not yet
+been confirmed. The separate Steam/party requirements have not been established either. A green
+Debug/Release build does not prove that two clients can join.
+
+A real two-client Windows test must confirm that the host listens, the joining client connects,
+both players enter the same mission, and the session remains synchronized during gameplay.
 
 Reference workflow:
 https://forum.alterware.dev/t/iw5-singleplayer-spec-ops-mp-private-match-guide/1068
