@@ -82,40 +82,50 @@ to be set, and whether it has to be set before the filesystem initializes. It ca
 specialops = 1
 ```
 
-## The console in singleplayer
+## Console, LAN and co-op status
 
-**CONFIRMED** — the SP build has the developer console: it writes `console_sp.log`, it has the
-`con_*` dvars, and the engine tells the player to *"press shift+tilde to open full console"*. There
-is no `Sys_ShowConsole` symbol in the binary — do not look for one. open-iw5 opens the console by
-engine address (`0x470AF0` for SP, `0x5CF590` for MP in the retail images), in both modes.
+The SP engine image contains `console_sp.log`, the `con_*` dvars, and the hint string
+*"press shift+tilde to open full console"*. That is static evidence about the engine build; it is
+not proof that Open-IW5 currently exposes a usable in-game console.
 
-**CONFIRMED** — the SP build **does** have a console `connect` command. The command names live in
-the engine's name pool rather than next to the handlers, which is why a plain string search misses
-them: `connect` is pool slot `0xa4038d8`, the handler takes `<ip> [port]`, parses the address with
-the engine's own address parser and starts the connection.
+The current `src/module/console.cpp` is an engine-output bridge: it captures console text and
+forwards it to the engine's console buffer. It does **not** install a `~` / `VK_OEM_3` input
+handler or render a game-overlay console. The reference client binary has separate
+`mp_ingame_console` and `coop` components; those are not implemented by the current Open-IW5
+source. A key binding alone would not supply the missing overlay.
 
-So LAN play in singleplayer is a console command:
+For Singleplayer, the engine's own hint says **Shift+tilde**. That path still needs a Windows
+runtime test on this client. The Multiplayer in-game console overlay is not implemented here.
 
-```
-connect 192.168.1.10
-connect 192.168.1.10 27015
-```
-
-and the client can do it for you at startup:
+**CONFIRMED (static)** — the SP engine has a `connect` command. Its handler takes
+`connect <ip> [port]`. The client's `[client] connect` option queues the command at startup and
+converts `ip:port` into the engine's space-separated form:
 
 ```ini
 [client]
 connect = 192.168.1.10:27015
 ```
 
-LAN-relevant dvars that do exist in the client: `net_port`, `net_ip`, `net_queryPort`,
-`sv_maxclients`, `sv_allowClientConsole`, `cl_connectionAttempts`, `cl_connectTimeout`, and the
-`net_socks*` proxy settings. There is no `net_maxclients`, `sv_lan` or `dedicated` dvar in the
-client.
+This is a direct IP connection attempt. It does not, by itself, create a Special Ops co-op lobby.
 
-**UNKNOWN** — whether a Special Ops co-op session can be joined over a LAN address, or only through
-the Steam/party path (`CL_CoOpSendConnectRequest`) with `[steam] api` pointing at SAPIE. That needs
-two clients.
+**CO-OP is a separate path from master-server discovery.** The reference client contains a
+`CL_CoOpSendConnectRequest` path and a `coop` component. The current Open-IW5 source has no
+corresponding `coop` module or `startPrivateListen` command implementation. The
+[reference IW5-Mod feature list](https://forum.alterware.dev/t/iw5-mod-feature-list/276) and
+[Special Ops connection guide](https://forum.alterware.dev/t/iw5-singleplayer-spec-ops-mp-private-match-guide/1068)
+describe a private-listen/direct-connect workflow, but those instructions are not evidence that
+the same workflow works in Open-IW5.
+
+The `[master] endpoint` setting redirects **Multiplayer server discovery / registration**. It
+does not relay gameplay traffic or implement the separate Singleplayer/Spec Ops peer-connection
+path.
+
+LAN-relevant dvars that exist in the client include `net_port`, `net_ip`, `net_queryPort`,
+`sv_maxclients`, `sv_allowClientConsole`, `cl_connectionAttempts`, `cl_connectTimeout`,
+and the `net_socks*` proxy settings.
+
+**Runtime status:** solo Special Ops has been reported working smoothly. Two-client co-op remains
+unverified and is not implemented by the current client-side source.
 
 ## What to test
 
