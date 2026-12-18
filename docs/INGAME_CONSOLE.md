@@ -51,13 +51,14 @@ reconstructs the client before `game::initialize` and `module_loader::post_load`
 ## Single-player scope
 
 SP uses a different reconstructed executable image, so none of the Multiplayer hook addresses above
-are applied to it. The SP path checks for the `developer` and `monkeytoy` dvars and, when registered,
-sets them through the SP-bound engine API to `1` and `0` respectively. The engine's native
-grave/tilde key path is left untouched. It does not install a
-custom key hook or renderer. This is an initial native-console enablement step; the actual SP key
-behavior still requires runtime verification. If the stock SP image has its console path compiled
-out rather than merely restricted by those dvars, a separate SP-specific key-path investigation is
-still required.
+are applied to it. The engine entry point runs after module post-load, so the SP `developer` and
+`monkeytoy` dvars may not exist when modules first load. Open-IW5 therefore polls for them on the
+SP main-thread scheduler, sets `developer=1` and `monkeytoy=0` once they are registered, verifies
+the resulting values, and reports a diagnostic if they remain unavailable after 200 checks.
+The engine's native grave/tilde key path is left untouched. No custom key hook or renderer is
+installed for SP. The actual SP key behavior still requires runtime verification; if the stock SP
+image has its console path compiled out rather than merely restricted by those dvars, a separate
+SP-specific key-path investigation is still required.
 
 ## Runtime validation
 
