@@ -1,20 +1,24 @@
-# Native Multiplayer in-game console
+# Native MW3 in-game console
 
-Open-IW5 uses the Call of Duty engine's existing native Multiplayer console. There is no
-separate in-game overlay or replacement text field.
+Open-IW5 keeps the Call of Duty engine's own console and keyboard path. There is no replacement
+hotkey, separate in-game overlay, or replacement text field.
 
 ## Controls and feedback
 
-- Press grave / tilde (`~`) to open the native drop-down console.
+- Press the grave / tilde key (`~`, normally the key below Esc) to open the native drop-down console.
 - Press Shift+tilde to open the native full console.
+
+The key is still handled by the game's native key-event path. Open-IW5 removes the retail
+Multiplayer RCon and `monkeytoy` policy blocks; it does not intercept Windows keyboard messages or
+bind a different key.
 - Type a command and press Enter to execute it through the game's local command buffer.
 - Press Tab to complete the current command or dvar name.
 - Press Tab repeatedly to cycle through matches; use Shift+Tab to cycle backwards.
 - The hint box under the input field lists matching commands and dvars. For a dvar it also shows
   its current value, default value, optional latched value, and domain.
-- Submitted command lines are echoed to the companion console/log for visibility. The companion
-  console is an output window; the command is still executed once by the game's command system.
-- Open-IW5 registers an `echo` command that prints its arguments to the companion console/log.
+- Submitted command lines, dvar queries, unknown-command feedback, and the Open-IW5 `echo` command
+  are sent to both the native in-game output and companion console/log. The companion window is an
+  output surface, not a second command interpreter; each submitted command is executed only once.
 
 The engine continues to own rendering, keyboard input, field editing, history, scrollback, and
 the full-console transition.
@@ -46,22 +50,26 @@ reconstructs the client before `game::initialize` and `module_loader::post_load`
 
 ## Single-player scope
 
-This module intentionally returns unless `game::is_mp()` is true. The addresses above belong to
-the reconstructed Multiplayer client and must not be reused in Single Player. SP console support
-requires identifying and validating the separate SP console/key-input paths first; it is not part
-of this Multiplayer implementation.
+SP uses a different reconstructed executable image, so none of the Multiplayer hook addresses above
+are applied to it. The SP path only uses the SP-bound engine dvar APIs to set `developer` to `1` and
+`monkeytoy` to `0`, leaving the engine's native grave/tilde key path untouched. It does not install a
+custom key hook or renderer. This is an initial native-console enablement step; the actual SP key
+behavior still requires runtime verification. If the stock SP image has its console path compiled
+out rather than merely restricted by those dvars, a separate SP-specific key-path investigation is
+still required.
 
 ## Runtime validation
 
-A successful build proves compilation only. Test on a real MW3 Multiplayer installation:
+A successful build proves compilation only. Test on real MW3 installations:
 
-1. Open the drop-down console with tilde and confirm the input starts empty.
+1. In MP, open the drop-down console with tilde and confirm the input starts empty.
 2. Type a partial command such as `map mp_`; confirm the hint list appears and narrows.
 3. Press Tab to complete the common prefix, then again to cycle; use Shift+Tab to reverse.
-4. Type a dvar name such as `cg_fov`; confirm the hint box shows its value and domain.
-5. Enter `echo open-iw5-console-test`; confirm the submitted line and its output appear in the companion console/log.
+4. Type `cg_fov` by itself; confirm the dvar value appears. Enter a nonexistent command and confirm `Unknown command` appears.
+5. Enter `echo open-iw5-console-test`; confirm the line and output appear in the companion console/log.
 6. Open the full console with Shift+tilde, then close and reopen the console.
-7. Confirm normal gameplay input is restored after closing the console.
+7. In SP, confirm startup diagnostics report `developer=enabled` and `monkeytoy=disabled`, then test the same native tilde key. Record whether the native console actually opens.
+8. Confirm normal gameplay input is restored after closing the console.
 
 ## Reference
 
