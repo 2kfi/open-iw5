@@ -14,6 +14,7 @@ separate in-game overlay or replacement text field.
   its current value, default value, optional latched value, and domain.
 - Submitted command lines are echoed to the companion console/log for visibility. The companion
   console is an output window; the command is still executed once by the game's command system.
+- Open-IW5 registers an `echo` command that prints its arguments to the companion console/log.
 
 The engine continues to own rendering, keyboard input, field editing, history, scrollback, and
 the full-console transition.
@@ -58,7 +59,7 @@ A successful build proves compilation only. Test on a real MW3 Multiplayer insta
 2. Type a partial command such as `map mp_`; confirm the hint list appears and narrows.
 3. Press Tab to complete the common prefix, then again to cycle; use Shift+Tab to reverse.
 4. Type a dvar name such as `cg_fov`; confirm the hint box shows its value and domain.
-5. Enter `echo open-iw5-console-test`; confirm the game executes it and the submitted line appears in the companion console/log.
+5. Enter `echo open-iw5-console-test`; confirm the submitted line and its output appear in the companion console/log.
 6. Open the full console with Shift+tilde, then close and reopen the console.
 7. Confirm normal gameplay input is restored after closing the console.
 
