@@ -24,20 +24,20 @@ jobs:
         configuration: [Debug, Release]
     steps:
       - name: Check out source and submodules
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
           fetch-depth: 0
           lfs: false
 
       - name: Add MSBuild to PATH
-        uses: microsoft/setup-msbuild@v2
+        uses: microsoft/setup-msbuild@v3
 
       - name: Generate Visual Studio solution
-        run: tools\premake5.exe vs2022
+        run: tools\\premake5.exe vs2022
 
       - name: Set up MSVC problem matcher
-        uses: ammaraskar/msvc-problem-matcher@master
+        uses: ammaraskar/msvc-problem-matcher@47189a176388253d16c6f0b79eee6274512b761a
 
       - name: Build client
         run: msbuild /m /v:minimal /p:Configuration=${{ matrix.configuration }} /p:Platform=Win32 build/open-iw5.sln
@@ -78,7 +78,7 @@ jobs:
           Compress-Archive -Path "$package/*" -DestinationPath "open-iw5-client-win32-$flavor.zip" -Force
 
       - name: Upload Windows ${{ matrix.configuration }} artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: open-iw5-client-win32-${{ matrix.configuration == 'Debug' && 'debug' || 'release' }}
           path: open-iw5-client-win32-${{ matrix.configuration == 'Debug' && 'debug' || 'release' }}.zip
