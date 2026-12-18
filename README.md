@@ -40,6 +40,7 @@ Portable tests can also be run on Linux/macOS with:
 - [Feature and verification status](docs/STATUS.md)
 - [Test gates](docs/GATES.md)
 - [Singleplayer, Special Ops, and campaign notes](docs/SP.md)
+- [Special Ops co-op connection](docs/COOP.md)
 
 The project is experimental. CI verifies compilation and the configuration test suite; it does not
 replace testing with the required game files in a Windows runtime.

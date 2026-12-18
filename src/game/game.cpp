@@ -91,6 +91,9 @@ namespace game
 		LiveStorage_GetPersistentDataDefVersion_t LiveStorage_GetPersistentDataDefVersion;
 		LiveStorage_GetPersistentDataDefFormatChecksum_t LiveStorage_GetPersistentDataDefFormatChecksum;
 
+		NET_StringToAdr_t NET_StringToAdr;
+		CL_ConnectFromAddress_t CL_ConnectFromAddress;
+
 		SV_DirectConnect_t SV_DirectConnect;
 		SV_ClientEnterWorld_t SV_ClientEnterWorld;
 		SV_Cmd_TokenizeString_t SV_Cmd_TokenizeString;
@@ -821,6 +824,11 @@ namespace game
 		native::LiveStorage_GetPersistentDataDefVersion = native::LiveStorage_GetPersistentDataDefVersion_t(SELECT_VALUE(0x0, 0x548D60));
 
 		native::LiveStorage_GetPersistentDataDefFormatChecksum = native::LiveStorage_GetPersistentDataDefFormatChecksum_t(SELECT_VALUE(0x0, 0x548D80));
+
+		// Singleplayer direct-connect path used by Special Ops peer sessions.
+		// These addresses are from the supplied IW5-Mod engine image; keep them SP-only.
+		native::NET_StringToAdr = native::NET_StringToAdr_t(SELECT_VALUE(0x55CA40, 0));
+		native::CL_ConnectFromAddress = native::CL_ConnectFromAddress_t(SELECT_VALUE(0x5503D0, 0));
 
 		native::SV_DirectConnect = native::SV_DirectConnect_t(SELECT_VALUE(0x0, 0x572750));
 		native::SV_ClientEnterWorld = native::SV_ClientEnterWorld_t(SELECT_VALUE(0x0, 0x571100));

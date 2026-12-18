@@ -89,24 +89,28 @@ specialops = 1
 is no `Sys_ShowConsole` symbol in the binary — do not look for one. open-iw5 opens the console by
 engine address (`0x470AF0` for SP, `0x5CF590` for MP in the retail images), in both modes.
 
-**CONFIRMED** — the SP build **does** have a console `connect` command. The command names live in
-the engine's name pool rather than next to the handlers, which is why a plain string search misses
-them: `connect` is pool slot `0xa4038d8`, the handler takes `<ip> [port]`, parses the address with
-the engine's own address parser and starts the connection.
-
-So LAN play in singleplayer is a console command:
+**IMPLEMENTED (runtime pending)** — the client now registers a Singleplayer-only `connect`
+command. It parses the address with the engine's `NET_StringToAdr` routine and starts the
+connection through `CL_ConnectFromAddress`, using the active controller index. The call sites
+were verified in the supplied reference executable; the two-client result is not yet verified.
 
 ```
-connect 192.168.1.10
-connect 192.168.1.10 27015
+connect 192.168.1.10 27016
 ```
 
-and the client can do it for you at startup:
+The default port is `27016` when the address does not specify one. An explicit port can be
+supplied as a separate argument, matching the Special Ops peer-connection workflow. The
+Multiplayer path is unchanged.
 
-```ini
-[client]
-connect = 192.168.1.10:27015
-```
+**IMPLEMENTED (runtime pending)** — the SP-only helper commands are:
+
+- `coop_listen` — queues the engine's `startPrivateListen` command after the host has entered a
+  Private Online Match and selected a mission.
+- `coop_join HOST_IPV4 [PORT]` — queues `startPrivateListen` followed by `connect HOST_IPV4 PORT`.
+  The default peer port is `27016`.
+
+The presence and behavior of `startPrivateListen` in the current runtime, and a real two-client
+Special Ops session, still need Windows testing. See [the co-op runbook](COOP.md).
 
 LAN-relevant dvars that do exist in the client: `net_port`, `net_ip`, `net_queryPort`,
 `sv_maxclients`, `sv_allowClientConsole`, `cl_connectionAttempts`, `cl_connectTimeout`, and the

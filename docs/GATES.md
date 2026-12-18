@@ -107,37 +107,34 @@ startup values, and initialize the SP engine.
 Expected: the search path contains the install folder and the campaign maps load. If the game still
 stalls, capture `console_sp.log`; the root cause is not yet established.
 
-### G2.2 — Special Ops co-op runs
+### G2.2 — Special Ops two-client co-op
 
-1. Put the Special Ops content where the client can reach it. The client has **no** DLC zone
-   machinery (the dedicated server has `zone\dlc\` + `.sdm` manifests, the client does not), so the
-   content has to sit in the normal file-system tree under `fs_basepath`/`fs_game`.
-2. In the HTML launcher's Settings tab, set **Gametype** to `so_survival` and choose Singleplayer.
-   The value is saved and forwarded as `+set g_gametype "so_survival"` before the engine loads a map.
-3. Start a session and check the console for the gametype.
+1. Put the Special Ops content in the normal fs_basepath / fs_game tree.
+2. Start two Open-IW5 clients in Singleplayer and enter the Private Online Match flow.
+3. Host: select a Special Ops mission and run `coop_listen` in the in-game console.
+4. Joiner: select the same mission and run `coop_join HOST_IPV4` (default UDP port `27016`).
+5. Confirm both clients enter the same mission and can see each other in-game.
 
-Expected: the Special Ops gametype is selectable and a co-op session can be hosted. The engine
-contains the `so_survival` asset roots (`maps/_so_survival*`) and the per-map precache sets, so the
-missing pieces are data files, not engine code.
+The helper queues the reference workflow's startPrivateListen command on both clients, then
+the joiner runs the SP direct-IP connect command. startPrivateListen is native engine behavior
+documented by the reference guide; its availability in this client is still a runtime question.
 
-### G2.3 — LAN in singleplayer
+Expected: G2.2 passes only after two Open-IW5 clients join the same session and both players
+remain synchronized through gameplay. A solo Special Ops session is not sufficient evidence.
 
-The SP build has the developer console (shift+tilde) and **does** have a console `connect` command
-(the command names live in the engine's name pool, which is why a plain string search misses them).
-open-iw5 opens the console in both modes.
+### G2.3 — Singleplayer direct-IP connection
 
-1. Type `connect 192.168.1.10` (or `connect 192.168.1.10 27015`) in the console, or set
-   `[client] connect = 192.168.1.10:27015` and let the client queue it.
-2. Start a dedicated server on that machine.
+1. Start a host session that is listening through the Special Ops Private Online Match flow.
+2. On a second client, run `connect HOST_IPV4 27016` or `coop_join HOST_IPV4`.
+3. Confirm the joiner reaches the host's session.
 
-Expected: the client connects. LAN-relevant dvars that exist: `net_port`, `net_ip`,
-`sv_maxclients`, `sv_allowClientConsole`.
+The SP-only command bridge uses the engine address parser and connection entry point from the
+reference client. The current implementation defaults to port `27016`; an explicit port can
+also be supplied. This is separate from `[master] endpoint`, which only controls Multiplayer
+server discovery and registration.
 
-Unknown: whether a Special Ops co-op session can be joined this way, or only through the
-Steam/party path (`CL_CoOpSendConnectRequest`) with `[steam] api` pointing at SAPIE.
-
-Expected result of GATE 2: a standalone singleplayer client with the campaign and Special Ops
-co-op, without the launcher.
+Expected: direct connection passes only when two Open-IW5 clients establish the same session.
+The connection bridge compiles, but its runtime behavior remains unverified until this test.
 
 ## Notes
 

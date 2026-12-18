@@ -1,7 +1,7 @@
 # Client status
 
 Status of the configurable open-iw5 client (`2kfi/open-iw5`, default branch `master`). Updated
-2026-12-04.
+2026-12-18.
 
 Evidence classes: **CONFIRMED** (observed in CI, a test, or the supplied binaries),
 **STRONGLY INFERRED** (derived from binary imports and startup order), **UNKNOWN** (not exercised in
@@ -30,7 +30,8 @@ result. Its downloadable artifact is named `open-iw5-client-win32`.
 | `[client] gametype` parsing | implemented | CONFIRMED — parser tests and engine code references; in-game effect UNKNOWN |
 | `[client] connect` parsing | implemented | CONFIRMED — parser tests and engine command reference; in-game connection UNKNOWN |
 | `[master] endpoint` parsing and patch scanner | done | CONFIRMED — portable scanner tests against the supplied binary; in-game server listing UNKNOWN |
-| `[steam] api` path parsing | done | CONFIRMED — portable test suite; external DLL loading UNKNOWN at runtime |
+| `[steam] api` path parsing | done | CONFIRMED — portable test suite; external DLL loading UNKNOWN at runtime || Singleplayer direct-IP connection bridge | implemented; runtime pending | SP-only `connect` command uses the engine address parser and `CL_ConnectFromAddress`; two-client runtime test required |
+| Special Ops listen/join helpers | implemented; runtime pending | `coop_listen` and `coop_join` queue the reference workflow; `startPrivateListen` availability and session synchronization are unverified |
 | Steam master-server DP protocol encoder/parser | done | CONFIRMED — portable protocol tests; live game interaction UNKNOWN |
 | Mode selection | implemented | Explicit CLI flags bypass UI; otherwise HTML launcher opens and its saved mode controls the Home launch choices |
 | HTML launcher Settings tab | implemented in this PR | Edits and validates launch mode, paths, gametype, connect target, master endpoint, optional Steam API, dvars and commands; writes the selected INI |
