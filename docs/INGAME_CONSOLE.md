@@ -51,8 +51,9 @@ reconstructs the client before `game::initialize` and `module_loader::post_load`
 ## Single-player scope
 
 SP uses a different reconstructed executable image, so none of the Multiplayer hook addresses above
-are applied to it. The SP path only uses the SP-bound engine dvar APIs to set `developer` to `1` and
-`monkeytoy` to `0`, leaving the engine's native grave/tilde key path untouched. It does not install a
+are applied to it. The SP path checks for the `developer` and `monkeytoy` dvars and, when registered,
+sets them through the SP-bound engine API to `1` and `0` respectively. The engine's native
+grave/tilde key path is left untouched. It does not install a
 custom key hook or renderer. This is an initial native-console enablement step; the actual SP key
 behavior still requires runtime verification. If the stock SP image has its console path compiled
 out rather than merely restricted by those dvars, a separate SP-specific key-path investigation is
@@ -68,7 +69,7 @@ A successful build proves compilation only. Test on real MW3 installations:
 4. Type `cg_fov` by itself; confirm the dvar value appears. Enter a nonexistent command and confirm `Unknown command` appears.
 5. Enter `echo open-iw5-console-test`; confirm the line and output appear in the companion console/log.
 6. Open the full console with Shift+tilde, then close and reopen the console.
-7. In SP, confirm startup diagnostics report `developer=enabled` and `monkeytoy=disabled`, then test the same native tilde key. Record whether the native console actually opens.
+7. In SP, check startup diagnostics for the actual `developer` and `monkeytoy` values (or `unavailable` if a dvar was not registered), then test the same native tilde key. Record whether the native console actually opens.
 8. Confirm normal gameplay input is restored after closing the console.
 
 ## Reference
