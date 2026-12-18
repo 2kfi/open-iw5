@@ -4,6 +4,7 @@
 #include "command.hpp"
 #include "scheduler.hpp"
 #include <utils/hook.hpp>
+#include <utils/string.hpp>
 #include <utils/startup_diagnostics.hpp>
 #include <algorithm>
 #include <deque>
@@ -164,7 +165,7 @@ private:
 		wc.hInstance = GetModuleHandleW(nullptr);
 		wc.lpfnWndProc = overlay_proc;
 		wc.lpszClassName = class_name;
-		wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+		wc.hCursor = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512));
 		if (!RegisterClassExW(&wc) && GetLastError() != ERROR_CLASS_ALREADY_EXISTS)
 			return false;
 		class_registered_ = true;
@@ -255,7 +256,7 @@ private:
 			ShowWindow(overlay_, SW_HIDE);
 			return;
 		}
-		const auto foregrround = GetForegroundWindow();
+		const auto foreground = GetForegroundWindow();
 		if (!open_ || !foreground || GetAncestor(foreground, GA_ROOT) != host_)
 		{
 			ShowWindow(overlay_, SW_HIDE);
@@ -287,7 +288,7 @@ private:
 		else ShowWindow(overlay_, SW_HIDE);
 	}
 
-	void handle_key(uint key)
+	void handle_key(unsigned int key)
 	{
 		switch (key)
 		{
@@ -357,7 +358,7 @@ private:
 		if (!has_history_index_) return;
 		if (history_index_ + 1 < history_.size())
 		{
-			+history_index_;
+			++history_index_;
 			input_ = history_[history_index_];
 		}
 		else
@@ -376,7 +377,8 @@ private:
 		const auto key_brush = CreateSolidBrush(RGB(255, 0, 255));
 		FillRect(dc, &client, key_brush);
 		DeleteObject(key_brush);
-		const auto panel_height = std::clamp(client.bottom * 55 / 100, 160, 520);
+		const auto requested_panel_height = client.bottom * 55 / 100;
+		const auto panel_height = std::min(520, std::max(160, requested_panel_height));
 		RECT panel{0, 0, client.right, panel_height};
 		const auto panel_brush = CreateSolidBrush(RGB(18, 23, 30));
 		FillRect(dc, &panel, panel_brush);
