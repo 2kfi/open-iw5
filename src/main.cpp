@@ -233,12 +233,12 @@ int main()
 					const auto updater = steam::SteamMasterServerUpdater();
 					if (!updater || !updater->AddMasterServer(config.master_endpoint.c_str()))
 					{
-						console::error("Unable to configure dedicated-server master endpoint '%s'\\n",
+						console::error("Unable to configure dedicated-server master endpoint '%s'\n",
 							config.master_endpoint.c_str());
 					}
 					else
 					{
-						console::info("Dedicated-server registration master set to %s\\n",
+						console::info("Dedicated-server registration master set to %s\n",
 							config.master_endpoint.c_str());
 					}
 				}
