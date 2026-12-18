@@ -62,3 +62,5 @@ jobs:
           path: open-iw5-client-win32-${{ matrix.configuration }}.zip
           if-no-files-found: error
           retention-days: 14
+
+# Keep workflow validation attached to the latest PR revision.
