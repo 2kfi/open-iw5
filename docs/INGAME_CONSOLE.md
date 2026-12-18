@@ -54,14 +54,17 @@ reconstructs the client before `game::initialize` and `module_loader::post_load`
 ## Single-player scope
 
 SP uses a different reconstructed executable image, so none of the Multiplayer hook addresses above
-are applied to it. The engine entry point runs after module post-load, so the SP `developer` and
-`monkeytoy` dvars may not exist when modules first load. Open-IW5 therefore polls for them on the
-SP main-thread scheduler, sets `developer=1` and `monkeytoy=0` once they are registered, verifies
-the resulting values, and reports a diagnostic if they remain unavailable after 200 checks.
-The engine's native grave/tilde key path is left untouched. No custom key hook or renderer is
-installed for SP. The actual SP key behavior still requires runtime verification; if the stock SP
-image has its console path compiled out rather than merely restricted by those dvars, a separate
-SP-specific key-path investigation is still required.
+are applied to it. This PR intentionally does **not** claim native SP console support. The stock PC
+SP image does not expose the same verified console path as MP: an independent reverse-engineering
+audit of the MW3 PC `iw5sp.exe` reports no `toggleconsole` string, no dedicated backtick/tilde
+toggle handling, and a binary-wide scan finding no reads of the registered `monkeytoy` dvar.
+See the external [SP console investigation](https://github.com/k8se10/MW32011NCP/blob/main/re_notes/known_issues.md#L318-L348).
+
+That audit is independent research, not a hash-matched analysis of this repository's reconstructed
+SP image, so it is a strong lead rather than final binary-identity proof. The practical conclusion
+is still clear: toggling `developer` or `monkeytoy` is not a demonstrated SP fix. Open-IW5 logs
+that SP console support is not implemented and does not install MP patches. Native SP support
+requires a separate investigation and port of the missing input, command, and rendering path.
 
 ## Runtime validation
 
@@ -73,7 +76,7 @@ A successful build proves compilation only. Test on real MW3 installations:
 4. Type `cg_fov` by itself; confirm the dvar value appears. Enter a nonexistent command and confirm `Unknown command` appears.
 5. Enter `echo open-iw5-console-test`; confirm the line and output appear in the companion console/log.
 6. Open the full console with Shift+tilde, then close and reopen the console.
-7. In SP, check startup diagnostics for the actual `developer` and `monkeytoy` values (or `unavailable` if a dvar was not registered), then test the same native tilde key. Record whether the native console actually opens.
+7. SP native console support is not implemented by this PR. Confirm the diagnostic states that no MP patches were applied; do not treat SP as supported until its separate native-console port is complete.
 8. Confirm normal gameplay input is restored after closing the console.
 
 ## Reference
