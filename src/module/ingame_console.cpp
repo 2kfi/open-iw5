@@ -25,13 +25,13 @@ public:
 		// so the engine image is mapped before these patches are applied.
 		if (!game::is_mp()) return;
 
-		startup_diagnostics::write("Native MP console: enabling the engine input path");
+		startup_diagnostics::write("Native MP console: applying the two reference guard patches only; input and render hooks are pending");
 
 		utils::hook::nop(console_input_guard_a, console_input_guard_length);
 		utils::hook::nop(console_input_guard_b, console_input_guard_length);
 
 		startup_diagnostics::write(
-			"Native MP console enabled; use tilde or Shift+tilde for the full console");
+			"Native MP console guard patches applied; this is an incomplete port and does not yet provide console input or Shift+tilde support");
 	}
 };
 
