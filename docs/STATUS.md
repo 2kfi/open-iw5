@@ -1,7 +1,7 @@
 # Client status
 
 Status of the configurable open-iw5 client (`2kfi/open-iw5`, default branch `master`). Updated
-2026-12-04.
+2026-12-18.
 
 Evidence classes: **CONFIRMED** (observed in CI, a test, or the supplied binaries),
 **STRONGLY INFERRED** (derived from binary imports and startup order), **UNKNOWN** (not exercised in
@@ -15,7 +15,7 @@ a running game). A successful compile is not evidence of correct in-game behavio
 | Windows config-test target compilation | passed | CONFIRMED — built in the same Windows workflow |
 | Windows config-test execution | passed | CONFIRMED — workflow runs `open-iw5-config-tests.exe` and completed successfully |
 | Portable configuration/endpoint/protocol tests | passed | CONFIRMED — `tests/run_tests.sh` |
-| Full game startup and in-game behavior | partially verified | Tester reports Multiplayer launch and online play work; Singleplayer launch hung and is under investigation |
+| Full game startup and in-game behavior | partially verified | Updated 2026-12-18 tester report: Multiplayer works; Singleplayer launches and solo Special Ops runs smoothly; mission-load delay and two-client co-op remain unverified |
 
 The current GitHub Actions workflow is the reproducible source for the Windows build and test
 result. Its downloadable artifact is named `open-iw5-client-win32`.
@@ -30,13 +30,31 @@ result. Its downloadable artifact is named `open-iw5-client-win32`.
 | `[client] gametype` parsing | implemented | CONFIRMED — parser tests and engine code references; in-game effect UNKNOWN |
 | `[client] connect` parsing | implemented | CONFIRMED — parser tests and engine command reference; in-game connection UNKNOWN |
 | `[master] endpoint` parsing and patch scanner | done | CONFIRMED — portable scanner tests against the supplied binary; in-game server listing UNKNOWN |
-| `[steam] api` path parsing | done | CONFIRMED — portable test suite; external DLL loading UNKNOWN at runtime |
+| `[steam] api` path parsing | done | CONFIRMED — portable test suite; external DLL loading UNKNOWN at runtime || In-game `~` console overlay | not implemented | Current `console` module captures/forwards engine output; it has no game-window key handler or overlay renderer |
+| Solo Special Ops | partially verified | Tester reports a solo Special Ops session runs smoothly; content/gametype path only |
+| Special Ops two-client co-op | not implemented / unverified | Current source has no `coop` module or `startPrivateListen` implementation; requires two-client runtime validation |
+| Minidump generation | implemented | One earlier unhandled SP exception wrote a dump; clean gameplay runs do not create minidumps by design |
 | Steam master-server DP protocol encoder/parser | done | CONFIRMED — portable protocol tests; live game interaction UNKNOWN |
 | Mode selection | implemented | Explicit CLI flags bypass UI; otherwise HTML launcher opens and its saved mode controls the Home launch choices |
 | HTML launcher Settings tab | implemented in this PR | Edits and validates launch mode, paths, gametype, connect target, master endpoint, optional Steam API, dvars and commands; writes the selected INI |
 | Launcher settings persistence | implemented in this PR | Settings callback parses with the normal INI parser before saving; selected launch mode and bootstrap values are used for startup |
 | `[paths]` / gametype startup forwarding | implemented | After the user selects a mode, one guarded restart forwards filesystem/gametype values plus that mode flag |
 | `[dvars]` / `[commands]` application | implemented | Windows code compiles; execution timing UNKNOWN |
+
+## Tester runtime report (2026-12-18)
+
+| Area | Result | Notes |
+| --- | --- | --- |
+| Multiplayer | works | Tester confirms the client launches and Multiplayer works in current testing |
+| Singleplayer | launches | Tester confirms the Singleplayer game runs; load time subjectively feels 3–4× slower than the reference client |
+| Solo Special Ops | smooth | Tester reports a solo Special Ops session runs smoothly |
+| Special Ops co-op | not tested | A two-client session has not been demonstrated |
+| In-game `~` console | missing | Tester reports the key does not open an in-game console; source inspection confirms no overlay/key handler |
+| Minidumps | expected behavior | No dump was created for later clean sessions; an earlier unhandled exception did write one |
+| Private master server | code present; runtime check pending | `[master] endpoint` patches Multiplayer discovery and the Steam master updater; this is separate from co-op |
+
+This report supersedes the older Singleplayer launch result below; the 2026-12-04 report is retained
+as historical evidence.
 
 ## Tester runtime report (2026-12-04)
 

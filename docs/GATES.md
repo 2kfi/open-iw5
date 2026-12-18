@@ -26,12 +26,16 @@ holds a 32-bit `open-iw5.exe` (image base `0x400000`, sections `.payload`, `.fpt
 
 Expected: the launcher appears, or the client starts directly when `[client] mode` is set.
 
-### G1.2 — the console is there and LAN works
+### G1.2 — engine output is captured
 
-1. The client shows its console window (`Sys_ShowConsole` is called by the client).
-2. Type `connect 127.0.0.1` (or the LAN address of a dedicated server) in the console.
+1. Start Multiplayer and Singleplayer separately.
+2. Confirm the process startup trace is written to `logs/open-iw5-startup.log` and the engine log
+   (`console_mp.log` / `console_sp.log`) is produced when the engine reaches that stage.
+3. Keep this gate separate from the in-game `~` overlay test.
 
-Expected: the client connects. This proves the console and the LAN path.
+Expected: engine output is captured. This does **not** prove a keyboard-opened in-game console:
+the current Open-IW5 `console` module is an output bridge and does not implement the overlay or
+its key handler. See `docs/SP.md`.
 
 ### G1.3 — the configuration file is read
 
@@ -107,37 +111,35 @@ startup values, and initialize the SP engine.
 Expected: the search path contains the install folder and the campaign maps load. If the game still
 stalls, capture `console_sp.log`; the root cause is not yet established.
 
-### G2.2 — Special Ops co-op runs
+### G2.2 — Special Ops content and two-client co-op
 
-1. Put the Special Ops content where the client can reach it. The client has **no** DLC zone
-   machinery (the dedicated server has `zone\dlc\` + `.sdm` manifests, the client does not), so the
-   content has to sit in the normal file-system tree under `fs_basepath`/`fs_game`.
-2. In the HTML launcher's Settings tab, set **Gametype** to `so_survival` and choose Singleplayer.
-   The value is saved and forwarded as `+set g_gametype "so_survival"` before the engine loads a map.
-3. Start a session and check the console for the gametype.
+1. Put the Special Ops content where the client can reach it. The client has **no** dedicated-server
+   DLC zone machinery, so the content must be in the normal `fs_basepath` / `fs_game` tree.
+2. Set **Gametype** to `so_survival` in the launcher's Settings tab and choose Singleplayer.
+3. Start a solo session. This verifies the gametype and content path only.
+4. A separate co-op test requires two Open-IW5 clients and a verified peer/listen path.
 
-Expected: the Special Ops gametype is selectable and a co-op session can be hosted. The engine
-contains the `so_survival` asset roots (`maps/_so_survival*`) and the per-map precache sets, so the
-missing pieces are data files, not engine code.
+The reference IW5-Mod guide describes a host entering a Private Online Match and selecting a mission,
+then running `startPrivateListen`; the joining client also runs `startPrivateListen` and then
+`connect HOST_IP 27016`. This is a reference-client workflow, **not a supported Open-IW5 recipe**:
+the current source has no `coop` module or `startPrivateListen` implementation.
 
-### G2.3 — LAN in singleplayer
+Expected: solo Special Ops may pass independently. G2.2 co-op remains **not passed** until two
+Open-IW5 clients join the same session and both players are present in-game.
 
-The SP build has the developer console (shift+tilde) and **does** have a console `connect` command
-(the command names live in the engine's name pool, which is why a plain string search misses them).
-open-iw5 opens the console in both modes.
+### G2.3 — direct IP connection in Singleplayer
 
-1. Type `connect 192.168.1.10` (or `connect 192.168.1.10 27015`) in the console, or set
-   `[client] connect = 192.168.1.10:27015` and let the client queue it.
-2. Start a dedicated server on that machine.
+The SP engine image contains a `connect <ip> [port]` command. The INI option
+`[client] connect = HOST:PORT` queues it after startup and converts the separator to a space.
+This tests direct connection only; it does not establish that a Special Ops co-op lobby can be
+joined.
 
-Expected: the client connects. LAN-relevant dvars that exist: `net_port`, `net_ip`,
-`sv_maxclients`, `sv_allowClientConsole`.
+The SP engine hint string says **Shift+tilde** opens its full console, but this has not been verified
+in the current Open-IW5 runtime. The Multiplayer in-game console overlay is not implemented, and
+the current console component does not handle the `~` key.
 
-Unknown: whether a Special Ops co-op session can be joined this way, or only through the
-Steam/party path (`CL_CoOpSendConnectRequest`) with `[steam] api` pointing at SAPIE.
-
-Expected result of GATE 2: a standalone singleplayer client with the campaign and Special Ops
-co-op, without the launcher.
+Expected: G2.3 passes only after a Windows runtime test confirms the configured direct connection.
+A successful solo Special Ops run is not evidence of a two-client co-op session.
 
 ## Notes
 
