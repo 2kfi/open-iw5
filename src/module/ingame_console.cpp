@@ -604,11 +604,11 @@ public:
 
 			if (has_developer)
 			{
-				game::native::Dvar_SetIntByName("developer", 1);
+				game::native::Dvar_SetFromStringByName("developer", "1");
 			}
 			if (has_monkeytoy)
 			{
-				game::native::Dvar_SetIntByName("monkeytoy", 0);
+				game::native::Dvar_SetFromStringByName("monkeytoy", "0");
 			}
 
 			startup_diagnostics::write(utils::string::va(
