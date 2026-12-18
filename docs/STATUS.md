@@ -32,6 +32,7 @@ result. Its downloadable artifact is named `open-iw5-client-win32`.
 | `[master] endpoint` parsing and patch scanner | done | CONFIRMED — portable scanner tests against the supplied binary; in-game server listing UNKNOWN |
 | `[steam] api` path parsing | done | CONFIRMED — portable test suite; external DLL loading UNKNOWN at runtime |
 | Steam master-server DP protocol encoder/parser | done | CONFIRMED — portable protocol tests; live game interaction UNKNOWN |
+| Dedicated-server master heartbeat scheduling | implemented | Uses the configured interval, completes the challenge response, and retries if no response arrives; live server registration still needs runtime verification |
 | Mode selection | implemented | Explicit CLI flags bypass UI; otherwise HTML launcher opens and its saved mode controls the Home launch choices |
 | HTML launcher Settings tab | implemented in this PR | Edits and validates launch mode, paths, gametype, connect target, master endpoint, optional Steam API, dvars and commands; writes the selected INI |
 | Launcher settings persistence | implemented in this PR | Settings callback parses with the normal INI parser before saving; selected launch mode and bootstrap values are used for startup |
