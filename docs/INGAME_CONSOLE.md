@@ -16,9 +16,11 @@ bind a different key.
 - Press Tab repeatedly to cycle through matches; use Shift+Tab to cycle backwards.
 - The hint box under the input field lists matching commands and dvars. For a dvar it also shows
   its current value, default value, optional latched value, and domain.
-- Submitted command lines, dvar queries, unknown-command feedback, and the Open-IW5 `echo` command
-  are sent to both the native in-game output and companion console/log. The companion window is an
-  output surface, not a second command interpreter; each submitted command is executed only once.
+- Messages routed through the MP client's native `CL_ConsolePrint` path—including command
+  output—are mirrored to the companion console/log. Submitted command lines, dvar queries,
+  unknown-command feedback, and the Open-IW5 `echo` command use that same path. The companion
+  window is an output surface, not a second command interpreter; each submitted command is executed
+  only once.
 
 The engine continues to own rendering, keyboard input, field editing, history, scrollback, and
 the full-console transition.
@@ -40,6 +42,7 @@ Open-IW5 changes those behaviors in the reconstructed MP client image:
 | 0x48CFD9 | Route Enter to Open-IW5's local command buffer and echo the submitted line to the companion console |
 | 0x488293, 0x4882E1 | Restore the native command/dvar hint box |
 | 0x48D42F | Restore Tab completion and Shift+Tab reverse cycling |
+| 0x487B00 | Detour native `CL_ConsolePrint` and mirror its output to the companion console/log |
 
 The autocomplete and hint implementation uses the native command and dvar registries. It does not
 maintain a separate list, so commands and dvars registered by the game or Open-IW5 can be matched.
