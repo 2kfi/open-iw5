@@ -1,43 +1,54 @@
-# In-game console overlay
+# Native Multiplayer in-game console
 
-Open-IW5 includes an experimental in-game console overlay for the Win32 game window.
+Open-IW5 uses the Call of Duty engine's existing native Multiplayer console. There is no
+separate Win32 overlay, GDI renderer, or replacement text field.
 
 ## Controls
 
-- Press the grave / tilde key (VK_OEM_3) to open or close the overlay.
-- Press Escape to close it.
-- Type an engine command and press Enter to queue it through the game's command buffer.
-- Use Up / Down for command history.
-- Use Page Up / Page Down to scroll captured engine output.
-- Use Ctrl+C to clear the current input line.
+- Press the grave / tilde key (~) to open the native drop-down console.
+- Press Shift+tilde to open the native full console, including its output view.
+- Type commands into the game's own console field and press Enter.
+- Use the engine's normal console close key to return to gameplay.
 
-The overlay is drawn over the game viewport and does not take keyboard focus. Input is captured by
-subclassing the game window procedure, while commands are passed to the engine through the same
-command buffer used by the client's startup configuration.
+The engine continues to own console rendering, keyboard input, field editing, history, scrollback,
+and the full-console transition. Open-IW5 changes only the retail Multiplayer restrictions and
+the destination used when a command is submitted.
 
-## Scope and limitations
+## What Open-IW5 changes
 
-This is an independent Win32 overlay, not a port of another client's renderer or engine patches.
-It captures output sent through the engine's Conbuf_AppendText entry point. Output written through
-other logging paths may not appear.
+The retail PC Multiplayer executable already contains a COD console, but its key-event path treats
+it as a remote console: it checks sv_allowClientConsole and cl_enableRCon, can be blocked by
+monkeytoy, prepends "rcon " to the input field, and sends Enter to the RCon sender.
 
-The overlay requires a visible game window on the process's main UI thread. Exclusive fullscreen,
-unusual window/input implementations, or a game build that does not deliver ordinary
-WM_KEYDOWN / WM_CHAR messages may prevent it from appearing or receiving input. Run in windowed
-or borderless mode for the first runtime test.
+After the MP client image has been reconstructed and initialized, Open-IW5 applies these small
+patches to the client image:
 
-This implementation does not add autocomplete, dvar completion, color-code rendering, persistent
-scrollback, or a native Direct3D console renderer. It is an experimental first implementation and
-must be runtime-tested in both Singleplayer and Multiplayer before being treated as stable.
+| Address | Change |
+|---|---|
+| 0x48D45C | Skip the sv_allowClientConsole / cl_enableRCon gate |
+| 0x48D1C6 | Skip the monkeytoy console restriction |
+| 0x486141, 0x486725, 0x486764 | Point native field initializers at the empty end of the "rcon " literal |
+| 0x48CFD9 | Redirect native Enter from RCon sending to command::execute, which queues through Cbuf_AddText |
 
-## Runtime verification
+These are MP client addresses, not offsets to patch in the on-disk dedicated-server executable.
+The executable used as the reconstruction base is verified by SHA-256 in
+src/loader/binary_loader.cpp; the embedded MP delta reconstructs the client before
+game::initialize and module_loader::post_load applies these patches.
 
-1. Start Multiplayer and wait until the game window is visible.
-2. Press tilde, enter the command "echo open-iw5-console-test", and confirm its output appears.
-3. Close with Escape, reopen it, and verify command history and scrollback.
-4. Repeat in Singleplayer. The implementation uses the same engine command buffer, but its input
-   and render behavior still needs an in-game test.
-5. Resize the game window, minimize it, restore it, and switch focus to another application.
-   The overlay should track the viewport and hide while the game is not foreground.
+## Validation
 
-A successful CI build proves compilation only; it does not prove input delivery or in-game rendering.
+A successful build proves compilation only. Runtime validation is still required on a real MW3 MP
+installation:
+
+1. Open the drop-down console with tilde.
+2. Type "echo open-iw5-native-console-test" and press Enter. Confirm it executes locally rather than being sent as an RCon request.
+3. Open the full console with Shift+tilde; confirm the engine's native output view appears.
+4. Close and reopen the console. Confirm the input field starts empty (without "rcon ").
+5. Confirm normal gameplay input is restored after closing the console.
+
+## Reference
+
+The patch points and retail behavior were cross-checked against the MIT-licensed
+V3nilla/IW5v implementation, whose binary loader checks the same dedicated-server SHA-256 as
+Open-IW5. The implementation here is adapted to Open-IW5's existing command::execute API; it
+does not copy that project's custom autocomplete or drawing code.
