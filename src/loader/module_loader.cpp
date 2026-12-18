@@ -1,5 +1,6 @@
 #include <std_include.hpp>
 #include "module_loader.hpp"
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <utils/startup_diagnostics.hpp>
@@ -45,21 +46,84 @@ bool module_loader::post_load()
 	if (handled || !modules_) return true;
 	handled = true;
 
+	struct callback_timing
+	{
+		std::string name;
+		long long elapsed_ms;
+	};
+
+	const auto total_start = std::chrono::steady_clock::now();
+	const auto module_count = modules_->size();
+	std::vector<callback_timing> callback_timings;
+	callback_timings.reserve(module_count);
+
+	const auto write_timing_summary = [&callback_timings]()
+	{
+		std::sort(callback_timings.begin(), callback_timings.end(),
+			[](const callback_timing& left, const callback_timing& right)
+			{
+				return left.elapsed_ms > right.elapsed_ms;
+			});
+
+		const auto count = std::min<std::size_t>(callback_timings.size(), 5);
+		for (std::size_t i = 0; i < count; ++i)
+		{
+			const auto& timing = callback_timings[i];
+			startup_diagnostics::write(utils::string::va(
+				"Module post-load slowest #%zu: %s (%lld ms)",
+				i + 1, timing.name.c_str(), timing.elapsed_ms));
+		}
+	};
+
+	startup_diagnostics::write(utils::string::va(
+		"Module post-load started (%zu modules)", module_count));
+
 	try
 	{
-		for (const auto& module_ : *modules_)
+		for (std::size_t i = 0; i < module_count; ++i)
 		{
-			module_->post_load();
+			const auto& module_ = (*modules_)[i];
+			const std::string module_name = typeid(*module_).name();
+			const auto start = std::chrono::steady_clock::now();
+
+			try
+			{
+				module_->post_load();
+			}
+			catch (...)
+			{
+				const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+					std::chrono::steady_clock::now() - start).count();
+				callback_timings.push_back({module_name, elapsed});
+				startup_diagnostics::write(utils::string::va(
+					"Module post-load callback %zu/%zu (%s) threw after %lld ms",
+					i + 1, module_count, module_name.c_str(), static_cast<long long>(elapsed)));
+				throw;
+			}
+
+			const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+				std::chrono::steady_clock::now() - start).count();
+			callback_timings.push_back({module_name, elapsed});
 		}
 	}
 	catch (premature_shutdown_trigger&)
 	{
+		const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+			std::chrono::steady_clock::now() - total_start).count();
+		write_timing_summary();
+		startup_diagnostics::write(utils::string::va(
+			"Module post-load interrupted after %lld ms", static_cast<long long>(elapsed)));
 		return false;
 	}
 
+	const auto total_elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+		std::chrono::steady_clock::now() - total_start).count();
+	write_timing_summary();
+	startup_diagnostics::write(utils::string::va(
+		"Module post-load completed (%zu modules, total=%lld ms)",
+		module_count, static_cast<long long>(total_elapsed)));
 	return true;
 }
-
 void module_loader::pre_destroy()
 {
 	static std::atomic_bool handled{false};
