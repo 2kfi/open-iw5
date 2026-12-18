@@ -1,36 +1,33 @@
 name: Release
-
 on:
   push:
     branches: [master]
-    paths:
-      - RELEASE_VERSION
+    paths: [RELEASE_VERSION]
   workflow_dispatch:
     inputs:
       version:
         description: Optional release version (defaults to RELEASE_VERSION)
         required: false
         type: string
-
-permissions:
-  contents: write
-
+permissions: { contents: write }
 concurrency:
   group: release-open-iw5
   cancel-in-progress: false
-
 jobs:
-  windows-release:
-    name: Build and publish Windows x86 release
-    runs-on: windows-2022
+  portable-tests:
+    runs-on: ubuntu-24.04
     steps:
-      - name: Check out source and submodules
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          fetch-depth: 0
-          lfs: false
-
+      - uses: actions/checkout@v7
+      - name: Run portable sanitizer suite
+        env: { CXX: g++, TEST_SANITIZERS: "1" }
+        run: bash tests/run_tests.sh
+  windows-release:
+    runs-on: windows-2022
+    needs: portable-tests
+    steps:
+      - uses: actions/checkout@v7
+        with: { submodules: recursive, fetch-depth: 0, lfs: false }
+      - uses: microsoft/setup-msbuild@v3
       - name: Select and validate version
         id: version
         shell: pwsh
@@ -38,46 +35,28 @@ jobs:
           VERSION_OVERRIDE: ${{ inputs.version }}
         run: |
           $version = $env:VERSION_OVERRIDE
-          if ([string]::IsNullOrWhiteSpace($version)) {
-            $version = (Get-Content RELEASE_VERSION -Raw).Trim()
-          }
-          if ($version -notmatch '^\d+\.\d+(\.\d+)?$') {
-            throw "Invalid release version: $version"
-          }
+          if ([string]::IsNullOrWhiteSpace($version)) { $version = (Get-Content RELEASE_VERSION -Raw).Trim() }
+          if ($version -notmatch '^\d+\.\d+(\.\d+)?$') { throw "Invalid release version: $version" }
           "version=$version" >> $env:GITHUB_OUTPUT
-
-      - name: Ensure release tag does not already exist
+      - name: Refuse existing tag
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           git fetch --tags origin
-          $existing = git tag --list $env:VERSION
-          if (-not [string]::IsNullOrEmpty($existing)) {
-            throw "Tag $env:VERSION already exists; refusing to move or overwrite it."
-          }
-
-      - name: Add MSBuild to PATH
-        uses: microsoft/setup-msbuild@v2
-
-      - name: Generate Visual Studio solution
-        run: tools\premake5.exe vs2022
-
-      - name: Set up MSVC problem matcher
-        uses: ammaraskar/msvc-problem-matcher@master
-
-      - name: Build client
-        run: msbuild /m /v:minimal /p:Configuration=Release /p:Platform=Win32 build/open-iw5.sln
-
-      - name: Build and run configuration tests
+          if (git tag --list $env:VERSION) { throw "Tag $env:VERSION already exists." }
+      - run: tools\premake5.exe vs2022
+      - name: Build Release client and test suite
         shell: pwsh
         run: |
-          msbuild /m /v:minimal /p:Configuration=Release /p:Platform=Win32 build/open-iw5-config-tests.vcxproj
+          msbuild /m /v:minimal /p:Configuration=Release /p:Platform=Win32 build/open-iw5.sln
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & build/bin/Win32/Release/open-iw5-config-tests.exe
+          msbuild /m /v:minimal /p:Configuration=Release /p:Platform=Win32 build/open-iw5-tests.vcxproj
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Assemble ZIP and checksum
+          & build/bin/Win32/Release/open-iw5-tests.exe
+          if ($LASTEXITCODE -ne 0) { throw "Regression suite failed: $LASTEXITCODE" }
+      - name: Package ZIP and checksum
+        id: package
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -86,31 +65,16 @@ jobs:
           Copy-Item build/bin/Win32/Release/open-iw5.exe package/
           Copy-Item config package/config -Recurse
           Copy-Item docs package/docs -Recurse
-          Copy-Item README.md package/
-          Copy-Item LICENSE package/
-
+          Copy-Item README.md, LICENSE package/
           $zip = "open-iw5-$env:VERSION-windows-x86.zip"
           Compress-Archive -Path package/* -DestinationPath $zip -Force
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $zip" | Set-Content "$zip.sha256" -Encoding ascii
           "zip=$zip" >> $env:GITHUB_OUTPUT
-        id: package
-
-      - name: Create annotated tag
-        shell: pwsh
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a $env:VERSION -m "open-iw5 $env:VERSION"
-          git push origin $env:VERSION
-
-      - name: Publish GitHub Release
+      - name: Publish release (GitHub creates the tag at this commit)
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
           ZIP_NAME: ${{ steps.package.outputs.zip }}
         shell: pwsh
-        run: |
-          gh release create $env:VERSION $env:ZIP_NAME "$($env:ZIP_NAME).sha256" --title "open-iw5 $env:VERSION" --generate-notes
+        run: gh release create $env:VERSION $env:ZIP_NAME "$($env:ZIP_NAME).sha256" --target $env:GITHUB_SHA --title "open-iw5 $env:VERSION" --generate-notes

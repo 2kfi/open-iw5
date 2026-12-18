@@ -1,86 +1,64 @@
 name: CI
-
 on:
-  push:
-    branches: [master]
-  pull_request:
-    branches: [master]
+  push: { branches: [master] }
+  pull_request: { branches: [master] }
   workflow_dispatch:
-
-permissions:
-  contents: read
-
+permissions: { contents: read }
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
-  build-and-test:
-    name: Build Win32 ${{ matrix.configuration }} client and run config tests
+  portable-tests:
+    name: Portable tests (${{ matrix.compiler }})
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        compiler: [g++, clang++]
+    env:
+      CXX: ${{ matrix.compiler }}
+      TEST_SANITIZERS: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Clang
+        if: matrix.compiler == 'clang++'
+        run: sudo apt-get update && sudo apt-get install -y clang
+      - run: bash tests/run_tests.sh
+  windows-build-and-test:
+    name: Win32 ${{ matrix.configuration }} and tests
     runs-on: windows-2022
     strategy:
       fail-fast: false
       matrix:
         configuration: [Debug, Release]
     steps:
-      - name: Check out source and submodules
-        uses: actions/checkout@v7
-        with:
-          submodules: recursive
-          fetch-depth: 0
-          lfs: false
-
-      - name: Add MSBuild to PATH
-        uses: microsoft/setup-msbuild@v3
-
-      - name: Generate Visual Studio solution
-        run: tools\\premake5.exe vs2022
-
-      - name: Set up MSVC problem matcher
-        uses: ammaraskar/msvc-problem-matcher@47189a176388253d16c6f0b79eee6274512b761a
-
-      - name: Build client
-        run: msbuild /m /v:minimal /p:Configuration=${{ matrix.configuration }} /p:Platform=Win32 build/open-iw5.sln
-
-      - name: Build configuration tests
-        run: msbuild /m /v:minimal /p:Configuration=${{ matrix.configuration }} /p:Platform=Win32 build/open-iw5-config-tests.vcxproj
-
-      - name: Run configuration tests
+      - uses: actions/checkout@v7
+        with: { submodules: recursive, fetch-depth: 0, lfs: false }
+      - uses: microsoft/setup-msbuild@v3
+      - run: tools\premake5.exe vs2022
+      - run: msbuild /m /v:minimal /p:Configuration=${{ matrix.configuration }} /p:Platform=Win32 build/open-iw5.sln
+      - run: msbuild /m /v:minimal /p:Configuration=${{ matrix.configuration }} /p:Platform=Win32 build/open-iw5-tests.vcxproj
+      - name: Run complete regression suite
         shell: pwsh
         run: |
-          & "build/bin/Win32/${{ matrix.configuration }}/open-iw5-config-tests.exe"
-          if ($LASTEXITCODE -ne 0) {
-            throw "Configuration tests failed with exit code $LASTEXITCODE"
-          }
-
-      - name: Assemble Windows package
+          & "build/bin/Win32/${{ matrix.configuration }}/open-iw5-tests.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Tests failed: $LASTEXITCODE" }
+      - name: Package
         shell: pwsh
         run: |
           $configuration = "${{ matrix.configuration }}"
           $flavor = $configuration.ToLowerInvariant()
-          $package = "package/$flavor"
-
-          New-Item -ItemType Directory -Force -Path $package | Out-Null
-          Copy-Item "build/bin/Win32/$configuration/open-iw5.exe" $package/
-          Copy-Item config "$package/config" -Recurse
-          Copy-Item docs "$package/docs" -Recurse
-          Copy-Item README.md $package/
-          Copy-Item LICENSE $package/
-
+          New-Item -ItemType Directory -Force -Path package | Out-Null
+          Copy-Item "build/bin/Win32/$configuration/open-iw5.exe" package/
+          Copy-Item config package/config -Recurse
+          Copy-Item docs package/docs -Recurse
+          Copy-Item README.md, LICENSE package/
           if ($configuration -eq "Debug") {
-            $pdb = "build/bin/Win32/Debug/open-iw5.pdb"
-            if (!(Test-Path $pdb)) {
-              throw "Debug symbols not found: $pdb"
-            }
-            Copy-Item $pdb $package/
+            Copy-Item build/bin/Win32/Debug/open-iw5.pdb package/
           }
-
-          Compress-Archive -Path "$package/*" -DestinationPath "open-iw5-client-win32-$flavor.zip" -Force
-
-      - name: Upload Windows ${{ matrix.configuration }} artifact
-        uses: actions/upload-artifact@v7
+          Compress-Archive -Path package/* -DestinationPath "open-iw5-client-win32-$flavor.zip" -Force
+      - uses: actions/upload-artifact@v7
         with:
-          name: open-iw5-client-win32-${{ matrix.configuration == 'Debug' && 'debug' || 'release' }}
-          path: open-iw5-client-win32-${{ matrix.configuration == 'Debug' && 'debug' || 'release' }}.zip
+          name: open-iw5-client-win32-${{ matrix.configuration }}
+          path: open-iw5-client-win32-${{ matrix.configuration }}.zip
           if-no-files-found: error
           retention-days: 14

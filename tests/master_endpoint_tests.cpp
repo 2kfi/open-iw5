@@ -175,7 +175,7 @@ int run_master_endpoint_tests()
 		CHECK(!master_endpoint::find(empty.data(), empty.size(), empty.data(), empty.size(), 0x10000, found));
 	}
 
-	// Dotted quad validation.
+	// Dotted quad validation includes numeric octet bounds, not just dotted shape.
 	{
 		CHECK(master_endpoint::is_dotted_quad("127.0.0.1"));
 		CHECK(master_endpoint::is_dotted_quad("0.0.0.0"));
@@ -184,6 +184,12 @@ int run_master_endpoint_tests()
 		CHECK(!master_endpoint::is_dotted_quad("127.0.0.1.2"));
 		CHECK(!master_endpoint::is_dotted_quad("localhost"));
 		CHECK(!master_endpoint::is_dotted_quad(""));
+		CHECK(!master_endpoint::is_dotted_quad("256.0.0.1"));
+		CHECK(!master_endpoint::is_dotted_quad("1.2.3.999"));
+		CHECK(!master_endpoint::is_dotted_quad("1.2.3.-1"));
+		CHECK(!master_endpoint::is_dotted_quad("1.2.3.1000"));
+		CHECK(!master_endpoint::is_dotted_quad("1..3.4"));
+		CHECK(!master_endpoint::is_dotted_quad("1.2.3."));
 	}
 
 	if (failures == 0)

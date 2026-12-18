@@ -115,6 +115,50 @@ int run_client_config_tests()
 		CHECK(config.dvars.empty());
 	}
 
+	// Mixed-case section names, whitespace around assignments and key normalization.
+	{
+		const auto config = client_config::parse(
+			"[CLIENT]\n"
+			" MODE = MP \n"
+			" GAMETYPE = so_survival \n"
+			" CONNECT = 192.168.1.10:27015 \n");
+		CHECK(config.launch_mode == mode::multiplayer);
+		CHECK(config.gametype == "so_survival");
+		CHECK(config.build_connect_command() == "connect 192.168.1.10 27015");
+		CHECK(config.warnings.empty());
+	}
+
+	// Inline comment markers remain part of a value unless preceded by whitespace.
+	{
+		const auto config = client_config::parse(
+			"[dvars]\n"
+			"name = Player;One\n"
+			"motd = hello #world\n"
+			"note = hello ; comment\n");
+		CHECK(config.find_dvar("name") && *config.find_dvar("name") == "Player;One");
+		CHECK(config.find_dvar("motd") && *config.find_dvar("motd") == "hello #world");
+		CHECK(config.find_dvar("note") && *config.find_dvar("note") == "hello");
+		CHECK(config.warnings.empty());
+	}
+
+	// A traversal attempt does not replace the last valid relative game folder.
+	{
+		const auto config = client_config::parse("[paths]\ngame = mods/example\ngame = mods/../outside\n");
+		CHECK(config.paths.game == "mods/example");
+		CHECK(config.warnings.size() == 1);
+	}
+
+	// Hostnames and boundary ports are accepted; malformed ports are rejected.
+	{
+		const auto valid = client_config::parse("[client]\nconnect = game.example.invalid\nconnect = 192.168.1.10:65535\n");
+		CHECK(valid.connect == "192.168.1.10:65535");
+		CHECK(valid.warnings.empty());
+		const auto invalid = client_config::parse(
+			"[client]\nconnect = 192.168.1.10:abc\nconnect = 192.168.1.10:65536\nconnect = 192.168.1.10:0\n");
+		CHECK(invalid.connect.empty());
+		CHECK(invalid.warnings.size() == 3);
+	}
+
 	// Command generation escapes quotes and backslashes.
 	{
 		const auto config = client_config::parse("[dvars]\nname = a\"b\\c\n");

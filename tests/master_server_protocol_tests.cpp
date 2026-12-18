@@ -73,6 +73,36 @@ int run_master_server_protocol_tests()
 		CHECK(parsed.challenge == "deadbeef");
 	}
 
+	// Command tokens must be delimited; malformed or empty challenges are rejected.
+	{
+		packet parsed{};
+		const auto make_wire = [](const std::string& body)
+		{
+			return std::string("\xff\xff\xff\xff", 4) + body;
+		};
+		const auto no_challenge = make_wire("getinfo");
+		const auto empty_challenge = make_wire("getinfo ");
+		const auto command_prefix = make_wire("getinfoXYZ");
+		const auto extra_token = make_wire("getinfo first second");
+		const auto bad_info_response = make_wire("infoResponseXYZ");
+		CHECK(!parse(no_challenge.c_str(), static_cast<int>(no_challenge.size()), parsed));
+		CHECK(!parse(empty_challenge.c_str(), static_cast<int>(empty_challenge.size()), parsed));
+		CHECK(!parse(command_prefix.c_str(), static_cast<int>(command_prefix.size()), parsed));
+		CHECK(!parse(extra_token.c_str(), static_cast<int>(extra_token.size()), parsed));
+		CHECK(!parse(bad_info_response.c_str(), static_cast<int>(bad_info_response.size()), parsed));
+		CHECK(parsed.type == packet_type::unknown);
+		CHECK(parsed.challenge.empty());
+	}
+
+	// Tab-separated challenges and trailing packet whitespace are accepted.
+	{
+		const std::string wire = std::string("\xff\xff\xff\xff", 4) + "getinfo\tdeadbeef\r\n";
+		packet parsed{};
+		CHECK(parse(wire.c_str(), static_cast<int>(wire.size()), parsed));
+		CHECK(parsed.type == packet_type::getinfo);
+		CHECK(parsed.challenge == "deadbeef");
+	}
+
 	// Garbage is rejected.
 	{
 		packet parsed{};
