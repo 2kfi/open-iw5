@@ -30,7 +30,8 @@ result. Its downloadable artifact is named `open-iw5-client-win32`.
 | `[client] gametype` parsing | implemented | CONFIRMED — parser tests and engine code references; in-game effect UNKNOWN |
 | `[client] connect` parsing | implemented | CONFIRMED — parser tests and engine command reference; in-game connection UNKNOWN |
 | `[master] endpoint` parsing and patch scanner | done | CONFIRMED — portable scanner tests against the supplied binary; in-game server listing UNKNOWN |
-| `[steam] api` path parsing | done | CONFIRMED — portable test suite; external DLL loading UNKNOWN at runtime || Singleplayer direct-IP connection bridge | implemented; runtime pending | SP-only `connect` command uses the engine address parser and `CL_ConnectFromAddress`; two-client runtime test required |
+| `[steam] api` path parsing | done | CONFIRMED — portable test suite; external DLL loading UNKNOWN at runtime |
+| Singleplayer direct-IP connection bridge | implemented; runtime pending | SP-only `connect` command uses the engine address parser and `CL_ConnectFromAddress`; two-client runtime test required |
 | Special Ops listen/join helpers | implemented; runtime pending | `coop_listen` and `coop_join` queue the reference workflow; `startPrivateListen` availability and session synchronization are unverified |
 | Steam master-server DP protocol encoder/parser | done | CONFIRMED — portable protocol tests; live game interaction UNKNOWN |
 | Mode selection | implemented | Explicit CLI flags bypass UI; otherwise HTML launcher opens and its saved mode controls the Home launch choices |

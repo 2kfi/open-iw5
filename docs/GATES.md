@@ -109,11 +109,12 @@ stalls, capture `console_sp.log`; the root cause is not yet established.
 
 ### G2.2 — Special Ops two-client co-op
 
-1. Put the Special Ops content in the normal fs_basepath / fs_game tree.
-2. Start two Open-IW5 clients in Singleplayer and enter the Private Online Match flow.
-3. Host: select a Special Ops mission and run `coop_listen` in the in-game console.
-4. Joiner: select the same mission and run `coop_join HOST_IPV4` (default UDP port `27016`).
-5. Confirm both clients enter the same mission and can see each other in-game.
+1. Put the Special Ops content in the normal `fs_basepath` / `fs_game` tree.
+2. Configure `g_gametype = so_survival` for Singleplayer before the mission loads.
+3. Start two Open-IW5 clients in Singleplayer and enter the Private Online Match flow.
+4. Host: select a Special Ops mission and run `coop_listen` in the in-game console.
+5. Joiner: select the same mission and run `coop_join HOST_IPV4` (default UDP port `27016`).
+6. Confirm both clients enter the same mission and can see each other in-game.
 
 The helper queues the reference workflow's startPrivateListen command on both clients, then
 the joiner runs the SP direct-IP connect command. startPrivateListen is native engine behavior

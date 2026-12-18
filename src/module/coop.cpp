@@ -24,7 +24,7 @@ namespace
 			return false;
 		}
 
-		port = htons(static_cast<unsigned short>(value));
+		port = static_cast<unsigned short>(value);
 		return true;
 	}
 
@@ -67,11 +67,13 @@ public:
 
 			if (params.size() == 3)
 			{
-				if (!parse_port(params.get(2), address.port))
+				unsigned short port = 0;
+				if (!parse_port(params.get(2), port))
 				{
 					console::error("Invalid connection port '%s' (expected 1-65535)\n", params.get(2));
 					return;
 				}
+				address.port = htons(port);
 			}
 			else if (address.port == 0)
 			{
@@ -124,9 +126,9 @@ public:
 			}
 
 			const auto sequence = std::format(
-				"startPrivateListen\nconnect {} {}\n", params.get(1), ntohs(port));
+				"startPrivateListen\nconnect {} {}\n", params.get(1), port);
 			console::info("Starting the Special Ops listen path, then connecting to %s:%u...\n",
-				params.get(1), ntohs(port));
+				params.get(1), port);
 			command::execute(sequence);
 		});
 
