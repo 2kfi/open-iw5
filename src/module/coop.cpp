@@ -62,7 +62,7 @@ namespace
 		}
 
 		console::info("net_port = %d (current configured value)\n", current_port);
-		if (dvar->latched.integer != current_port)
+		if ((dvar->flags & game::native::DVAR_LATCH) != 0 && dvar->latched.integer != current_port)
 		{
 			console::info("net_port latched value = %d (pending engine restart)\n",
 				dvar->latched.integer);
