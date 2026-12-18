@@ -11,6 +11,7 @@ c++ -std=c++17 -Wall -Wextra -Wpedantic -Werror \
 	tests/client_config_tests.cpp \
 	tests/master_endpoint_tests.cpp \
 	tests/master_server_protocol_tests.cpp \
+	tests/master_heartbeat_schedule_tests.cpp \
 	src/utils/client_config.cpp \
 	src/utils/master_endpoint.cpp \
 	src/steam/master_server_protocol.cpp \

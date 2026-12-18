@@ -230,7 +230,17 @@ int main()
 				// Point it at the same endpoint so a server run by this client shows up in our master.
 				if (!config.master_endpoint.empty())
 				{
-					steam::SteamMasterServerUpdater()->AddMasterServer(config.master_endpoint.c_str());
+					const auto updater = steam::SteamMasterServerUpdater();
+					if (!updater || !updater->AddMasterServer(config.master_endpoint.c_str()))
+					{
+						console::error("Unable to configure dedicated-server master endpoint '%s'\n",
+							config.master_endpoint.c_str());
+					}
+					else
+					{
+						console::info("Dedicated-server registration master set to %s\n",
+							config.master_endpoint.c_str());
+					}
 				}
 			}
 

@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "master_server_protocol.hpp"
+#include "master_server_heartbeat.hpp"
 
 namespace steam
 {
@@ -44,6 +45,7 @@ namespace steam
 			unsigned int ip{};
 			unsigned short port{};
 			std::string challenge{};
+			master_heartbeat_schedule heartbeat{};
 			bool registered{false};
 		};
 
@@ -51,9 +53,12 @@ namespace steam
 		master_server_protocol::server_data data_{};
 		std::vector<std::pair<std::string, std::string>> key_values_{};
 		std::string pending_packet_{};
+		std::string pending_master_address_{};
 		unsigned int pending_ip_{};
 		unsigned short pending_port_{};
 		int heartbeat_interval_{30};
+		bool pending_heartbeat_{false};
+		bool pending_registration_response_{false};
 		bool active_{false};
 		bool restart_requested_{false};
 

@@ -186,6 +186,12 @@ list query.
   a binary.
 - Without this key the client keeps the baked endpoint and behaves exactly as upstream.
 
+The dedicated server is a different story: `iw5mp_server.exe` has no baked endpoint at all; it
+takes the master address from the Steam master-server interface. The client redirects engine
+discovery and adds the same endpoint to its built-in updater so the dedicated server can register
+with the private master. The updater sends a heartbeat, answers the master's
+`getinfo <challenge>` with `infoResponse`, then repeats the heartbeat after the configured interval
+(default 30 seconds). Failed endpoint resolution is logged during startup.
 This setting is for Multiplayer server discovery and registration. It does not relay match
 traffic and it does not enable Singleplayer / Spec Ops co-op; those use a separate peer or
 party connection path.

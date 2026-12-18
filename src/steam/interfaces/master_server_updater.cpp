@@ -42,7 +42,19 @@ namespace steam
 
 	void master_server_updater::SetActive(const bool bActive)
 	{
+		if (bActive && !this->active_)
+		{
+			this->ForceHeartbeat();
+		}
+
 		this->active_ = bActive;
+		if (!bActive)
+		{
+			this->pending_packet_.clear();
+			this->pending_master_address_.clear();
+			this->pending_heartbeat_ = false;
+			this->pending_registration_response_ = false;
+		}
 	}
 
 	void master_server_updater::SetHeartbeatInterval(const int iHeartbeatInterval)
@@ -71,6 +83,9 @@ namespace steam
 			                                                                packet.challenge);
 			this->pending_ip_ = srcIP;
 			this->pending_port_ = srcPort;
+			this->pending_master_address_ = current.address;
+			this->pending_heartbeat_ = false;
+			this->pending_registration_response_ = true;
 			return true;
 		}
 
@@ -82,41 +97,62 @@ namespace steam
 	{
 		if (!this->active_ || this->masters_.empty()) return 0;
 
-		if (!this->pending_packet_.empty())
+		// Prefer a challenge response already queued by HandleIncomingPacket().
+		// Otherwise, queue a heartbeat only when a master's interval has elapsed.
+		if (this->pending_packet_.empty())
 		{
-			const auto size = static_cast<int>(this->pending_packet_.size());
-			if (size > cbMaxOut) return 0;
+			const auto now = std::chrono::steady_clock::now();
+			const auto interval = std::chrono::seconds(this->heartbeat_interval_);
 
-			std::memcpy(pOut, this->pending_packet_.data(), size);
-			this->pending_packet_.clear();
+			for (auto& current : this->masters_)
+			{
+				if (!current.heartbeat.due(now, interval)) continue;
 
-			if (pNetAdr) *pNetAdr = this->pending_ip_;
-			if (pPort) *pPort = this->pending_port_;
-			return size;
-		}
-
-		// Heartbeat the masters that are not registered yet.
-		for (auto& current : this->masters_)
-		{
-			if (current.registered) continue;
-
-			this->pending_packet_ = master_server_protocol::heartbeat_packet();
-			this->pending_ip_ = current.ip;
-			this->pending_port_ = current.port;
-			break;
+				this->pending_packet_ = master_server_protocol::heartbeat_packet();
+				this->pending_ip_ = current.ip;
+				this->pending_port_ = current.port;
+				this->pending_master_address_ = current.address;
+				this->pending_heartbeat_ = true;
+				this->pending_registration_response_ = false;
+				break;
+			}
 		}
 
 		if (this->pending_packet_.empty()) return 0;
 
 		const auto size = static_cast<int>(this->pending_packet_.size());
-		std::memcpy(pOut, this->pending_packet_.data(), size);
-		this->pending_packet_.clear();
+		if (size > cbMaxOut) return 0;
 
+		std::memcpy(pOut, this->pending_packet_.data(), size);
 		if (pNetAdr) *pNetAdr = this->pending_ip_;
 		if (pPort) *pPort = this->pending_port_;
+
+		// A heartbeat starts the retry timer. A challenge response completes the
+		// registration handshake; the next heartbeat is then sent after the interval.
+		const auto sent_at = std::chrono::steady_clock::now();
+		for (auto& current : this->masters_)
+		{
+			if (current.address != this->pending_master_address_) continue;
+
+			current.heartbeat.mark_sent(sent_at);
+			if (this->pending_heartbeat_)
+			{
+				current.registered = false;
+				current.challenge.clear();
+			}
+			else if (this->pending_registration_response_)
+			{
+				current.registered = true;
+			}
+			break;
+		}
+
+		this->pending_packet_.clear();
+		this->pending_master_address_.clear();
+		this->pending_heartbeat_ = false;
+		this->pending_registration_response_ = false;
 		return size;
 	}
-
 	void master_server_updater::SetBasicServerData(const unsigned short nProtocolVersion,
 	                                               const bool bDedicatedServer, const char* pRegionName,
 	                                               const char* pProductName,
@@ -168,10 +204,16 @@ namespace steam
 
 	void master_server_updater::ForceHeartbeat()
 	{
+		this->pending_packet_.clear();
+		this->pending_master_address_.clear();
+		this->pending_heartbeat_ = false;
+		this->pending_registration_response_ = false;
+
 		for (auto& current : this->masters_)
 		{
 			current.registered = false;
 			current.challenge.clear();
+			current.heartbeat.reset();
 		}
 	}
 
@@ -201,6 +243,14 @@ namespace steam
 		for (auto it = this->masters_.begin(); it != this->masters_.end(); ++it)
 		{
 			if (it->address != address) continue;
+
+			if (this->pending_master_address_ == address)
+			{
+				this->pending_packet_.clear();
+				this->pending_master_address_.clear();
+				this->pending_heartbeat_ = false;
+				this->pending_registration_response_ = false;
+			}
 
 			this->masters_.erase(it);
 			return true;

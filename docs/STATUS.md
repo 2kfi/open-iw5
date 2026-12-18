@@ -36,6 +36,7 @@ result. Its downloadable artifact is named `open-iw5-client-win32`.
 | Special Ops two-client co-op | not implemented / unverified | Current source has no `coop` module or `startPrivateListen` implementation; requires two-client runtime validation |
 | Minidump generation | implemented | One earlier unhandled SP exception wrote a dump; clean gameplay runs do not create minidumps by design |
 | Steam master-server DP protocol encoder/parser | done | CONFIRMED — portable protocol tests; live game interaction UNKNOWN |
+| Dedicated-server master heartbeat scheduling | implemented; schedule tests pass in portable suite | Uses the configured interval, completes the challenge response, and retries if no response arrives; live server registration still needs runtime verification |
 | Mode selection | implemented | Explicit CLI flags bypass UI; otherwise HTML launcher opens and its saved mode controls the Home launch choices |
 | HTML launcher Settings tab | implemented in this PR | Edits and validates launch mode, paths, gametype, connect target, master endpoint, optional Steam API, dvars and commands; writes the selected INI |
 | Launcher settings persistence | implemented in this PR | Settings callback parses with the normal INI parser before saving; selected launch mode and bootstrap values are used for startup |
