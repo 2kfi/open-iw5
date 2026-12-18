@@ -1,5 +1,18 @@
 # Windows build runbook
 
+## Release identifiers
+
+`RELEASE_VERSION` and the manual Release workflow's `version` input are **strings**, not
+integers and not restricted to numeric semantic versions. Examples include `1.3.7`,
+`PR1-2.0.0`, `v2.1.0-rc.1+build.12`, and `nightly_2026.12.18`.
+
+The identifier is used as the Git tag, GitHub Release name, and part of the ZIP/checksum
+filenames. To keep those uses safe, it must be a single 1–128 character tag component: start
+with an ASCII letter or digit, then use only letters, digits, `.`, `_`, `+`, or `-`.
+The validator also checks Git's tag-ref rules. It trims surrounding whitespace and rejects
+slashes, spaces, empty values, and invalid Git ref names.
+
+
 The GitHub Actions CI workflow is the quickest reproducible build: it uses the checked-in
 `tools/premake5.exe`, builds the Release/Win32 client, builds and runs
 `open-iw5-config-tests.exe`, and uploads the `open-iw5-client-win32` ZIP artifact. See the
