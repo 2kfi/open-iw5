@@ -110,7 +110,7 @@ void command::add(const char* name, const std::function<void()>& callback)
 
 void command::add_sv(const char* name, std::function<void(game::native::gentity_s*, const params_sv&)> callback)
 {
-	// These handlers are dispatched by the server-side ClientCommand path, not the local command buffer.
+	// Since the game console is not usable there is no point in calling add_raw
 	const auto command = utils::string::to_lower(name);
 
 	if (!handlers_sv.contains(command))
