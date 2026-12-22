@@ -35,6 +35,41 @@ namespace
 		IN_ADDR address{};
 		return InetPtonA(AF_INET, text, &address) == 1;
 	}
+
+	void print_net_port()
+	{
+		const auto* dvar = game::native::Dvar_FindVar
+			? game::native::Dvar_FindVar("net_port")
+			: nullptr;
+		if (!dvar)
+		{
+			console::error("net_port is not registered; cannot report the configured co-op port.\n");
+			return;
+		}
+
+		if (dvar->type != game::native::DVAR_TYPE_INT)
+		{
+			console::error("net_port has an unexpected dvar type (%d); cannot read it as a port.\n",
+				static_cast<int>(dvar->type));
+			return;
+		}
+
+		const auto current_port = dvar->current.integer;
+		if (current_port < 1 || current_port > 65535)
+		{
+			console::error("net_port has an invalid current value (%d); expected 1-65535.\n", current_port);
+			return;
+		}
+
+		console::info("net_port = %d (current configured value)\n", current_port);
+		if ((dvar->flags & game::native::DVAR_LATCH) != 0 && dvar->latched.integer != current_port)
+		{
+			console::info("net_port latched value = %d (pending engine restart)\n",
+				dvar->latched.integer);
+		}
+
+		console::info("This reports the dvar value; it does not verify that a UDP listener is bound.\n");
+	}
 }
 
 class coop final : public module
@@ -47,17 +82,30 @@ public:
 		// The SP engine already registers its native connect <ip> [port] command.
 		// Do not shadow it with another Cmd_AddCommandInternal handler.
 
+		command::add("coop_port", [](const command::params& params)
+		{
+			if (params.size() != 1)
+			{
+				console::info("Usage: coop_port\n");
+				return;
+			}
+
+			print_net_port();
+		});
+
 		command::add("coop_listen", [](const command::params& params)
 		{
 			if (params.size() != 1)
 			{
 				console::info("Usage: coop_listen\n");
-				console::info("Host a Private Online Match, select a mission, then run coop_listen.\n");
+				console::info("Enter the Private Online Match lobby and select a mission first.\n");
 				return;
 			}
 
-			console::info("Queueing the Special Ops private-listen command...\n");
-			command::execute("startPrivateListen");
+			console::info("Queueing the reference startPrivateListen command...\n");
+			console::info("This wrapper does not implement the private-listen/party component itself.\n");
+			// Print net_port after the listen command has had a chance to run.
+			command::execute("startPrivateListen\ncoop_port");
 		});
 
 		command::add("coop_join", [](const command::params& params)
@@ -81,14 +129,16 @@ public:
 				return;
 			}
 
+			console::info("Targeting host %s on UDP port %u. Confirm this matches the host's coop_port output.\n",
+				params.get(1), port);
+			console::info("The host must already have a working Special Ops private listener.\n");
+
 			const auto sequence = std::format(
 				"startPrivateListen\nconnect {} {}\n", params.get(1), port);
-			console::info("Queueing the Special Ops listen/connect sequence for %s:%u...\n",
-				params.get(1), port);
 			command::execute(sequence);
 		});
 
-		console::info("Special Ops workflow helpers registered (SP only)\n");
+		console::info("Special Ops workflow wrappers registered (SP only); use coop_port to report net_port.\n");
 	}
 };
 
