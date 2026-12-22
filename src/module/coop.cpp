@@ -15,6 +15,13 @@ namespace
 {
 	constexpr unsigned short default_coop_port = 27016;
 
+	struct net_port_info
+	{
+		unsigned short current{};
+		bool has_latched_value{};
+		int latched_value{};
+	};
+
 	bool parse_port(const char* text, unsigned short& port)
 	{
 		if (!text || !*text) return false;
@@ -39,7 +46,7 @@ namespace
 		return InetPtonA(AF_INET, text, &address) == 1;
 	}
 
-	bool read_net_port(unsigned short& port)
+	bool read_net_port(net_port_info& port)
 	{
 		const auto* dvar = game::native::Dvar_FindVar
 			? game::native::Dvar_FindVar("net_port")
@@ -64,21 +71,19 @@ namespace
 			return false;
 		}
 
-		port = static_cast<unsigned short>(current_port);
+		port.current = static_cast<unsigned short>(current_port);
+		port.has_latched_value = (dvar->flags & game::native::DVAR_LATCH) != 0
+			&& dvar->latched.integer != current_port;
+		port.latched_value = dvar->latched.integer;
 		return true;
 	}
 
-	void print_net_port()
+	void print_net_port(const net_port_info& port)
 	{
-		unsigned short current_port{};
-		if (!read_net_port(current_port)) return;
-
-		const auto* dvar = game::native::Dvar_FindVar("net_port");
-		console::info("net_port = %u (current configured value)\n", current_port);
-		if ((dvar->flags & game::native::DVAR_LATCH) != 0 && dvar->latched.integer != current_port)
+		console::info("net_port = %u (current configured value)\n", port.current);
+		if (port.has_latched_value)
 		{
-			console::info("net_port latched value = %d (pending engine restart)\n",
-				dvar->latched.integer);
+			console::info("net_port latched value = %d (pending engine restart)\n", port.latched_value);
 		}
 	}
 
@@ -164,11 +169,11 @@ namespace
 
 	void print_coop_status()
 	{
-		unsigned short port{};
+		net_port_info port{};
 		if (!read_net_port(port)) return;
 
-		print_net_port();
-		print_udp_binding_status(port);
+		print_net_port(port);
+		print_udp_binding_status(port.current);
 	}
 }
 
@@ -190,7 +195,8 @@ public:
 				return;
 			}
 
-			print_net_port();
+			net_port_info port{};
+			if (read_net_port(port)) print_net_port(port);
 		});
 
 		command::add("coop_status", [](const command::params& params)
