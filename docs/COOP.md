@@ -99,11 +99,11 @@ and does not add the missing Singleplayer input path.
 
 ## What this does not implement
 
-The commands remain workflow wrappers around the reference client's native command path. They do
-not implement a new transport or the reference client's private-session/party behavior. The
-availability and effect of \`startPrivateListen\` in this runtime remain unverified. The separate
-Steam/party requirements have not been established either. A successful UDP binding check does
-not prove that two clients can join.
+The helpers delegate session and transport behavior to the engine's native \`startPrivateListen\`
+and \`connect\` commands. This branch does not add a custom transport, and the availability and
+runtime effect of \`startPrivateListen\` still require verification. The separate Steam/party
+requirements have not been established either. A successful UDP binding check does not prove that
+two clients can join.
 
 A real two-client Windows test must confirm that the host accepts a connection, the joining client
 connects, both players enter the same mission, and the session remains synchronized during gameplay.
