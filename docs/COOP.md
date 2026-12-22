@@ -31,18 +31,34 @@ API is required by Special Ops co-op; that remains unverified.
    ```
 
 The helper queues the reference workflow's `startPrivateListen` command and then runs
-`coop_port`. The latter prints the current `net_port` dvar value, which you should share with
-the joining player.
+`coop_status`. The status command prints the current `net_port` Dvar and checks whether this
+Open-IW5 process owns an IPv4 UDP endpoint bound to that port.
 
-You can query the port again at any time with:
+You can inspect the local endpoint again at any time with:
 
 ```text
-coop_port
+coop_status
 ```
 
-**Important:** `coop_port` reports the configured dvar value only. It does not prove that the
-engine successfully bound a UDP socket. If the engine reports `Unknown command "startPrivateListen"`,
-the private-listen operation did not run.
+Use `coop_port` when you only need the configured port value.
+
+## Interpreting coop_status
+
+- **A matching endpoint is found:** this process owns an IPv4 UDP socket bound to the reported
+  port. This does not prove that the socket is the Special Ops listener, that the game protocol
+  accepted a peer, or that another PC can reach it.
+- **No matching endpoint is found:** this process does not currently own an IPv4 UDP endpoint on
+  the configured `net_port`. The native command may not have created one, or the game may be
+  using a different endpoint. Check the output for an unknown-command message and verify the
+  configured port.
+- **The endpoint query fails:** Windows did not provide the IPv4 UDP table, so the command cannot
+  report binding state.
+
+The inspection is read-only and covers IPv4 endpoints only. A successful result is diagnostic
+evidence, not a connectivity test.
+
+If the engine reports `Unknown command "startPrivateListen"`, the private-listen operation did
+not run.
 
 ## Joining client
 
@@ -72,8 +88,8 @@ connect 192.168.1.50 27016
 ```
 
 Both players should run the reference `startPrivateListen` step after entering the Private Online
-Match lobby and selecting the mission. The joining helper does this before issuing the native
-Singleplayer `connect` command.
+Match lobby and selecting the mission. The joining helper runs `coop_status` after that command
+and before issuing the native Singleplayer `connect` command.
 
 ## Console limitation
 
@@ -83,13 +99,13 @@ and does not add the missing Singleplayer input path.
 
 ## What this does not implement
 
-The commands are workflow wrappers. They do not implement the reference client's separate co-op
-private-listen/party component or create a new transport. The current Open-IW5 source does not
-contain that component, and the availability and effect of `startPrivateListen` in this runtime
-remain unverified. The separate Steam/party requirements have not been established either. A
-successful build or a printed `net_port` value does not prove that two clients can join.
+The helpers delegate session and transport behavior to the engine's native `startPrivateListen`
+and `connect` commands. This branch does not add a custom transport, and the availability and
+runtime effect of `startPrivateListen` still require verification. The separate Steam/party
+requirements have not been established either. A successful UDP binding check does not prove that
+two clients can join.
 
-A real two-client Windows test must confirm that the host actually listens, the joining client
+A real two-client Windows test must confirm that the host accepts a connection, the joining client
 connects, both players enter the same mission, and the session remains synchronized during gameplay.
 
 Reference workflow:
