@@ -6,7 +6,10 @@
 #include "console.hpp"
 
 #include <charconv>
+#include <iphlpapi.h>
 #include <string>
+
+#pragma comment(lib, "iphlpapi.lib")
 
 namespace
 {
@@ -36,39 +39,136 @@ namespace
 		return InetPtonA(AF_INET, text, &address) == 1;
 	}
 
-	void print_net_port()
+	bool read_net_port(unsigned short& port)
 	{
 		const auto* dvar = game::native::Dvar_FindVar
 			? game::native::Dvar_FindVar("net_port")
 			: nullptr;
 		if (!dvar)
 		{
-			console::error("net_port is not registered; cannot report the configured co-op port.\n");
-			return;
+			console::error("net_port is not registered; cannot inspect the co-op endpoint.\n");
+			return false;
 		}
 
 		if (dvar->type != game::native::DVAR_TYPE_INT)
 		{
 			console::error("net_port has an unexpected dvar type (%d); cannot read it as a port.\n",
 				static_cast<int>(dvar->type));
-			return;
+			return false;
 		}
 
 		const auto current_port = dvar->current.integer;
 		if (current_port < 1 || current_port > 65535)
 		{
 			console::error("net_port has an invalid current value (%d); expected 1-65535.\n", current_port);
-			return;
+			return false;
 		}
 
-		console::info("net_port = %d (current configured value)\n", current_port);
+		port = static_cast<unsigned short>(current_port);
+		return true;
+	}
+
+	void print_net_port()
+	{
+		unsigned short current_port{};
+		if (!read_net_port(current_port)) return;
+
+		const auto* dvar = game::native::Dvar_FindVar("net_port");
+		console::info("net_port = %u (current configured value)\n", current_port);
 		if ((dvar->flags & game::native::DVAR_LATCH) != 0 && dvar->latched.integer != current_port)
 		{
 			console::info("net_port latched value = %d (pending engine restart)\n",
 				dvar->latched.integer);
 		}
+	}
 
-		console::info("This reports the dvar value; it does not verify that a UDP listener is bound.\n");
+	void print_udp_binding_status(const unsigned short port)
+	{
+		// The UDP table can change between the size query and the actual read.
+		// Retry a few times rather than reporting a transient buffer-size race.
+		for (int attempt = 0; attempt < 3; ++attempt)
+		{
+			DWORD buffer_size = 0;
+			const auto size_result = GetExtendedUdpTable(
+				nullptr, &buffer_size, FALSE, AF_INET, UDP_TABLE_OWNER_PID, 0);
+
+			if (size_result != ERROR_INSUFFICIENT_BUFFER && size_result != NO_ERROR)
+			{
+				console::error("Could not inspect IPv4 UDP endpoints (GetExtendedUdpTable error %lu).\n",
+					size_result);
+				return;
+			}
+
+			if (buffer_size == 0)
+			{
+				console::info("No IPv4 UDP endpoints are currently registered in the system table.\n");
+				return;
+			}
+
+			std::vector<unsigned char> buffer(buffer_size);
+			const auto read_result = GetExtendedUdpTable(
+				buffer.data(), &buffer_size, FALSE, AF_INET, UDP_TABLE_OWNER_PID, 0);
+
+			if (read_result == ERROR_INSUFFICIENT_BUFFER)
+			{
+				continue;
+			}
+
+			if (read_result != NO_ERROR)
+			{
+				console::error("Could not read IPv4 UDP endpoints (GetExtendedUdpTable error %lu).\n",
+					read_result);
+				return;
+			}
+
+			const auto* table = reinterpret_cast<const MIB_UDPTABLE_OWNER_PID*>(buffer.data());
+			const auto process_id = GetCurrentProcessId();
+			unsigned int matches = 0;
+
+			for (DWORD i = 0; i < table->dwNumEntries; ++i)
+			{
+				const auto& row = table->table[i];
+				const auto local_port = ntohs(static_cast<u_short>(row.dwLocalPort));
+				if (row.dwOwningPid != process_id || local_port != port)
+				{
+					continue;
+				}
+
+				IN_ADDR local_address{};
+				local_address.S_un.S_addr = row.dwLocalAddr;
+				char address_text[INET_ADDRSTRLEN]{};
+				const auto* formatted_address = InetNtopA(
+					AF_INET, &local_address, address_text, sizeof(address_text));
+
+				console::info("Found this process's UDP endpoint on %s:%u.\n",
+					formatted_address ? formatted_address : "unknown", local_port);
+				++matches;
+			}
+
+			if (matches == 0)
+			{
+				console::info("No IPv4 UDP endpoint owned by this process is bound to net_port %u.\n", port);
+			}
+			else
+			{
+				console::info("Found %u matching IPv4 UDP endpoint(s) owned by this process.\n", matches);
+			}
+
+			console::info("A bound UDP endpoint does not prove that Special Ops is accepting peers or that the host is reachable.\n");
+			console::info("This check covers IPv4 endpoints only.\n");
+			return;
+		}
+
+		console::error("The IPv4 UDP endpoint table kept changing; unable to complete the inspection.\n");
+	}
+
+	void print_coop_status()
+	{
+		unsigned short port{};
+		if (!read_net_port(port)) return;
+
+		print_net_port();
+		print_udp_binding_status(port);
 	}
 }
 
@@ -93,6 +193,17 @@ public:
 			print_net_port();
 		});
 
+		command::add("coop_status", [](const command::params& params)
+		{
+			if (params.size() != 1)
+			{
+				console::info("Usage: coop_status\n");
+				return;
+			}
+
+			print_coop_status();
+		});
+
 		command::add("coop_listen", [](const command::params& params)
 		{
 			if (params.size() != 1)
@@ -103,9 +214,8 @@ public:
 			}
 
 			console::info("Queueing the reference startPrivateListen command...\n");
-			console::info("This wrapper does not implement the private-listen/party component itself.\n");
-			// Print net_port after the listen command has had a chance to run.
-			command::execute("startPrivateListen\ncoop_port");
+			console::info("The following status check reports this process's local UDP binding; it does not validate a co-op session.\n");
+			command::execute("startPrivateListen\ncoop_status");
 		});
 
 		command::add("coop_join", [](const command::params& params)
@@ -134,11 +244,11 @@ public:
 			console::info("The host must already have a working Special Ops private listener.\n");
 
 			const auto sequence = std::format(
-				"startPrivateListen\nconnect {} {}\n", params.get(1), port);
+				"startPrivateListen\ncoop_status\nconnect {} {}\n", params.get(1), port);
 			command::execute(sequence);
 		});
 
-		console::info("Special Ops workflow wrappers registered (SP only); use coop_port to report net_port.\n");
+		console::info("Special Ops workflow wrappers registered (SP only); use coop_status to inspect the local UDP binding.\n");
 	}
 };
 
