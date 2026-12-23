@@ -194,7 +194,10 @@ int main()
 			// open-iw5 has resolved the user's mode, and before the external DLL can initialize.
 			if (!config.steam_api_path.empty())
 			{
-				const auto app_id = client_config::sapie_app_id_for_mode(mode);
+				const auto sapie_mode = mode == launcher::mode::singleplayer
+					? client_config::mode::singleplayer
+					: client_config::mode::multiplayer;
+				const auto app_id = client_config::sapie_app_id_for_mode(sapie_mode);
 				if (app_id == 0)
 				{
 					throw std::runtime_error("Cannot configure SAPIE integration without a selected game mode.");
