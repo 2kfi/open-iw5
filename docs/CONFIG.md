@@ -218,6 +218,11 @@ SAPIE rather than the built-in stubs.
 SAPIE additionally needs `sapie_server.txt` (host:port) and `steam_appid.txt` next to the game
 executable; those files are read by SAPIE's own library, not by this client.
 
+When an external Steam API is configured, open-iw5 sets the process-scoped `SAPIE_APP_ID` after
+the user has selected a mode and before SAPIE is loaded. Singleplayer uses App ID `42680`;
+multiplayer uses `42690`. This explicit process value takes precedence over a shared
+`steam_appid.txt`, so the two modes do not race or inherit the wrong ID from a common install.
+
 ## Mode precedence
 
 1. Explicit `-multiplayer` / `-singleplayer` command-line flags bypass the launcher.
