@@ -347,6 +347,13 @@ int run_client_config_tests()
 		CHECK(unknown.warnings.size() == 1);
 	}
 
+	// open-iw5 must pick the MW3 App ID from its own selected mode, not from a shared file.
+	{
+		CHECK(client_config::sapie_app_id_for_mode(client_config::mode::singleplayer) == 42680);
+		CHECK(client_config::sapie_app_id_for_mode(client_config::mode::multiplayer) == 42690);
+		CHECK(client_config::sapie_app_id_for_mode(client_config::mode::ask) == 0);
+	}
+
 	// Command-line quoting follows CommandLineToArgvW rules.
 	{
 		CHECK(client_config::quote_argument("") == "\"\"");

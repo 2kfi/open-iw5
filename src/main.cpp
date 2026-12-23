@@ -190,6 +190,26 @@ int main()
 			}
 			console::info("Startup: no relaunch needed (paths/gametype empty or already forwarded)");
 
+			// SAPIE reads this process-scoped override before steam_appid.txt. Set it only after
+			// open-iw5 has resolved the user's mode, and before the external DLL can initialize.
+			if (!config.steam_api_path.empty())
+			{
+				const auto sapie_mode = mode == launcher::mode::singleplayer
+					? client_config::mode::singleplayer
+					: client_config::mode::multiplayer;
+				const auto app_id = client_config::sapie_app_id_for_mode(sapie_mode);
+				if (app_id == 0)
+				{
+					throw std::runtime_error("Cannot configure SAPIE integration without a selected game mode.");
+				}
+				const auto app_id_text = std::to_string(app_id);
+				if (!SetEnvironmentVariableA("SAPIE_APP_ID", app_id_text.c_str()))
+				{
+					throw std::runtime_error("Unable to pass the selected MW3 App ID to SAPIE.");
+				}
+				startup_diagnostics::write(utils::string::va("SAPIE mode App ID set to %u", app_id));
+			}
+
 			// Load an optional external Steam API only after launcher edits have been saved.
 			startup_diagnostics::set_stage("load_external_steam_api");
 			utils::nt::library external_steam_api;

@@ -218,6 +218,11 @@ SAPIE rather than the built-in stubs.
 SAPIE additionally needs `sapie_server.txt` (host:port) and `steam_appid.txt` next to the game
 executable; those files are read by SAPIE's own library, not by this client.
 
+When an external Steam API is configured, open-iw5 sets the process-scoped `SAPIE_APP_ID` after
+the user has selected a mode and before SAPIE is loaded. Singleplayer uses App ID `42680`;
+multiplayer uses `42690`. This explicit process value takes precedence over a shared
+`steam_appid.txt`, so the two modes do not race or inherit the wrong ID from a common install.
+
 ## Mode precedence
 
 1. Explicit `-multiplayer` / `-singleplayer` command-line flags bypass the launcher.
@@ -251,3 +256,8 @@ the runtime layout needed to test `[paths]` in game.
 Note: generating the Visual Studio solution in this workspace with premake 5.0.0-beta8 fails on an
 existing upstream setting (`flags { "FatalCompileWarnings" }` is rejected by that version). That is
 independent of the configuration code; upstream builds with its own pinned premake.
+
+
+## SAPIE external Steam API mode handoff
+
+When `[steam] api` points to SAPIE's external `steam_api.dll`, open-iw5 sets `SAPIE_APP_ID` after the user selects a mode and before loading the engine binary. The value is `42680` for single-player and `42690` for multiplayer. SAPIE treats this process-scoped value as higher priority than `steam_appid.txt`, so a stale static file cannot force the wrong mode ID. The variable is not set when the built-in Steam API is used, preserving standalone behavior.

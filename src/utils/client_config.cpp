@@ -250,6 +250,19 @@ namespace client_config
 		}
 	}
 
+	std::uint32_t sapie_app_id_for_mode(const mode value)
+	{
+		switch (value)
+		{
+		case mode::singleplayer:
+			return 42680;
+		case mode::multiplayer:
+			return 42690;
+		default:
+			return 0;
+		}
+	}
+
 	bool valid_dvar_name(const std::string& name)
 	{
 		if (name.empty())
