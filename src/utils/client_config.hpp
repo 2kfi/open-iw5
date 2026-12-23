@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <utility>
 #include <vector>
@@ -71,6 +72,8 @@ namespace client_config
 	data load(const std::string& path);
 
 	[[nodiscard]] const char* mode_name(mode value);
+	// App ID for SAPIE's external API after the launcher's mode selector has completed.
+	[[nodiscard]] std::uint32_t sapie_app_id_for_mode(mode value);
 	[[nodiscard]] bool valid_dvar_name(const std::string& name);
 	// Compares filesystem paths using Windows-style separator and case-insensitive semantics.
 	[[nodiscard]] bool equivalent_path(const std::string& left, const std::string& right);
